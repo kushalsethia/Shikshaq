@@ -30,9 +30,9 @@ const buttonVariants = cva(
            goes, since it is the least legible of the three and the only one
            doing nothing the lift does not already imply. */
         primary:
-          "rounded-full bg-brand text-brand-foreground shadow-solid [--tactile-edge:var(--brand-deep)] hover:bg-brand-hover hover:-translate-y-0.5 motion-reduce:hover:translate-y-0",
+          "btn-glow btn-glow-brand rounded-full bg-brand text-brand-foreground shadow-solid [--tactile-edge:var(--brand-deep)] hover:bg-brand-hover hover:-translate-y-0.5 motion-reduce:hover:translate-y-0",
         indigo:
-          "rounded-full bg-brand-blue text-brand-blue-foreground shadow-solid [--tactile-edge:var(--brand-blue-deep)] hover:bg-brand-blue-hover hover:-translate-y-0.5 motion-reduce:hover:translate-y-0",
+          "btn-glow btn-glow-indigo rounded-full bg-brand-blue text-brand-blue-foreground shadow-solid [--tactile-edge:var(--brand-blue-deep)] hover:bg-brand-blue-hover hover:-translate-y-0.5 motion-reduce:hover:translate-y-0",
         /* Rule 4: the WhatsApp green is #25D366 on #0B3D1F and appears nowhere
            else in the product. Do not add a second green. */
         whatsapp:
