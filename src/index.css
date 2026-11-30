@@ -107,8 +107,8 @@
          lift     the card, a touch higher: hover on a fine pointer only
          table, menu, popover, modal    stages 2 and 3 reuse these, same family
 
-       Light theme only: the site has no dark theme (color-scheme is pinned to
-       light below), so there is no dark twin of any of these. */
+       The dark theme (the `.dark` block below) has its own twin of each:
+       a faint light ring and a deeper black drop. */
     --shadow-ink: 31 31 31;           /* #1F1F1F, the page's own ink */
     --shadow-button:
       0 1px 2px 0 rgb(var(--shadow-ink) / 0.12),
@@ -283,6 +283,163 @@
     --sidebar-accent-foreground: 30 10% 15%;
     --sidebar-border: 35 20% 88%;
     --sidebar-ring: 30 10% 25%;
+  }
+
+  /* ---- Dark theme (30 Nov 2026; PRD "Dark mode for Shikshaq") ------------
+     `.dark` on <html>, set by next-themes and, before first paint, by the
+     script at the top of index.html. Warm, like the light theme: the page is
+     the #171412 already in index.html's dark theme-color tag. Starting values
+     from the PRD, pending owner sign-off on the colours:
+         page #171412   card #221F1C   muted #2A2622   hairline #3A3530
+         text #F2ECE4 (13.97:1 on card)   secondary #B5ADA3 (7.39:1)
+     The brand orange #FF8000 stays as it is (6.51:1 on card) and keeps its
+     dark ink. The indigo FILL stays #4351FF so white text on it still passes;
+     indigo as TEXT moves to #8B93FF (6.02:1), see `.dark .text-brand-blue`.
+     Staff screens never get this class yet (phase 2, src/lib/theme.ts).     */
+  .dark {
+    color-scheme: dark;
+
+    --background: 24 12.2% 8%;            /* #171412 */
+    --foreground: 34.3 35% 92.2%;         /* #F2ECE4 */
+    --card: 30 9.7% 12.2%;                /* #221F1C */
+    --card-foreground: 34.3 35% 92.2%;
+    --popover: 30 9.7% 12.2%;
+    --popover-foreground: 34.3 35% 92.2%;
+    --primary: 34.3 35% 92.2%;
+    --primary-foreground: 24 12.2% 8%;
+    --secondary: 30 11.4% 17.3%;          /* #312C27 */
+    --secondary-foreground: 34.3 35% 92.2%;
+    --muted: 30 10.5% 14.9%;              /* #2A2622 */
+    --muted-foreground: 33.3 10.8% 67.5%; /* #B5ADA3 */
+    --accent: 30 11.4% 17.3%;
+    --accent-foreground: 34.3 35% 92.2%;
+    /* Text on card 4.8:1; as a fill it carries the page ink (5.0:1), not white. */
+    --destructive: 0 75% 64%;
+    --destructive-foreground: 0 0% 12.2%;
+    --border: 30 9.4% 20.8%;              /* #3A3530 */
+    --input: 30 9.4% 20.8%;
+    --ring: 33 20% 80%;
+
+    --warm-page: #171412;
+    --warm-card: #221F1C;
+    --warm-muted: #2A2622;
+    --warm-band: #2E2925;
+    --warm-hairline: #3A3530;
+    --warm-hairline-raised: #3D3833;
+    --warm-hairline-strong: #4A443E;
+    /* Lighter than the page and the cards, so the footer, the top bar and the
+       dark pills stay a visible slab instead of melting into the page. */
+    --panel-dark: #302B27;
+
+    --text-prose: #DDD5CB;
+    --text-secondary: #B5ADA3;
+    --text-tertiary: #A8A096;
+    --text-quaternary: #958D84;          /* 4.9:1 on card */
+    --mint: #16302A;
+    --mint-solid: #2E9E5C;
+    --peach-tint: #3A2A1E;
+
+    --brand-subtle: 28 48% 15%;          /* dark orange tint */
+    --brand-deep: 30 100% 68%;           /* #FFAD5C, 7.9:1 on its tint */
+    --brand-blue-subtle: 235 40% 18%;    /* dark indigo tint */
+    --brand-blue-deep: 236 100% 77%;     /* #8B93FF, 5.5:1 on its tint */
+    --brand-blue-hover: 235 100% 68%;
+
+    --mosaic-blue-bg: 210 35% 18%;
+    --mosaic-blue-text: 210 60% 82%;
+    --mosaic-mint-bg: 168 35% 16%;
+    --mosaic-mint-text: 168 50% 78%;
+    --mosaic-purple-bg: 262 30% 20%;
+    --mosaic-purple-text: 262 60% 84%;
+
+    --success: #4CAF50;
+    --success-subtle-bg: #1A3320;
+    --success-subtle-text: #8FD19E;
+    --error-secondary-text: #B5ADA3;
+    --surface-panel-light: #262220;
+
+    /* Shadows: an ink ring vanishes on a dark page, so the ring becomes a
+       faint light hairline and the drop a deeper black. Same family, same
+       names, so every consumer moves at once. */
+    --tactile-edge: 0 0% 0%;
+    --shadow-button:
+      0 1px 2px 0 rgb(0 0 0 / 0.5),
+      0 0 0 1px rgb(255 255 255 / 0.08);
+    --shadow-button-hover:
+      0 1px 2px 0 rgb(0 0 0 / 0.55),
+      0 0 0 1px rgb(255 255 255 / 0.12);
+    --shadow-card:
+      0 0 0 1px rgb(255 255 255 / 0.07),
+      0 1px 2px 0 rgb(0 0 0 / 0.45),
+      0 3px 4px -2px rgb(0 0 0 / 0.35);
+    --shadow-card-lift:
+      0 0 0 1px rgb(255 255 255 / 0.1),
+      0 1px 2px 0 rgb(0 0 0 / 0.5),
+      0 6px 8px -4px rgb(0 0 0 / 0.45);
+    --shadow-table: 0 0 0 1px rgb(255 255 255 / 0.06);
+    --shadow-menu:
+      0 0 0 1px rgb(255 255 255 / 0.1),
+      0 1px 2px 0 rgb(0 0 0 / 0.5),
+      0 6px 12px -4px rgb(0 0 0 / 0.55);
+    --shadow-modal:
+      0 0 0 1px rgb(255 255 255 / 0.1),
+      0 1px 2px 0 rgb(0 0 0 / 0.5),
+      0 8px 16px -4px rgb(0 0 0 / 0.55);
+    --shadow-card-bone: 0 0 0 1px #3A3530, 0 10px 26px rgba(0, 0, 0, 0.4);
+    --shadow-card-mint: 0 10px 26px rgba(0, 0, 0, 0.4);
+
+    --sidebar-background: 30 9.7% 12.2%;
+    --sidebar-foreground: 34.3 35% 92.2%;
+    --sidebar-primary: 34.3 35% 92.2%;
+    --sidebar-primary-foreground: 24 12.2% 8%;
+    --sidebar-accent: 30 11.4% 17.3%;
+    --sidebar-accent-foreground: 34.3 35% 92.2%;
+    --sidebar-border: 30 9.4% 20.8%;
+    --sidebar-ring: 33 20% 80%;
+
+    /* Subject cards (src/lib/subject-palette.ts, darkSubjectDeclarations()). */
+    --subject-maths-tint: #3D2A1A;
+    --subject-maths-text: #EACFB8;
+    --subject-maths-meta: #BFAC9B;
+    --subject-science-tint: #1A3D28;
+    --subject-science-text: #B8EACD;
+    --subject-science-meta: #9BBFAA;
+    --subject-english-tint: #1A3D3D;
+    --subject-english-text: #B8EAEA;
+    --subject-english-meta: #9BBFBF;
+    --subject-commerce-tint: #1A263D;
+    --subject-commerce-text: #B8C9EA;
+    --subject-commerce-meta: #9BA7BF;
+    --subject-computer-tint: #311A3D;
+    --subject-computer-text: #DAB8EA;
+    --subject-computer-meta: #B39BBF;
+    --subject-hindi-tint: #3D1A1A;
+    --subject-hindi-text: #EAB8B8;
+    --subject-hindi-meta: #BF9B9B;
+    --subject-history-tint: #3D2E1A;
+    --subject-history-text: #EAD5B8;
+    --subject-history-meta: #BFB09B;
+    --subject-geography-tint: #1A3D31;
+    --subject-geography-text: #B8EADA;
+    --subject-geography-meta: #9BBFB3;
+    --subject-neutral-tint: #2A2622;
+    --subject-neutral-text: #F2ECE4;
+    --subject-neutral-meta: #B5ADA3;
+  }
+
+  /* The near-black slabs (footer, desktop top bar, dark pills) write their
+     text as `text-background`, the cream page colour. In dark the page colour
+     is dark, so inside a slab the light values come back and the text stays
+     light, exactly as in the light theme. */
+  .dark :is(.bg-panel, .solid-dark, .glass-dark) {
+    --background: 30 40% 96.1%;
+    --foreground: 0 0% 12.2%;
+  }
+
+  /* Indigo as text: #4351FF is only 3.01:1 on the dark card, so text and
+     links take the lighter indigo the site already keeps for dark surfaces. */
+  .dark .text-brand-blue {
+    color: var(--indigo-link-on-dark);
   }
 
 }
@@ -527,7 +684,7 @@
 
   /* Solid opaque version of .glass-dark: same rule -- flat fill only. */
   .solid-dark {
-    background-color: rgb(27, 26, 24);
+    background-color: var(--panel-dark);
     color: hsl(var(--background));
   }
 
