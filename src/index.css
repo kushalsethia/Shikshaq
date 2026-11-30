@@ -436,14 +436,6 @@
     --subject-neutral-meta: #A1A3AB;
   }
 
-  /* The near-black slabs (footer, desktop top bar, dark pills) write their
-     text as `text-background`, the cream page colour. In dark the page colour
-     is dark, so inside a slab the light values come back and the text stays
-     light, exactly as in the light theme. */
-  .dark :is(.bg-panel, .solid-dark, .glass-dark) {
-    --background: 30 40% 96.1%;
-    --foreground: 0 0% 12.2%;
-  }
 
   /* Indigo as text: #4351FF is only 3.01:1 on the dark card, so text and
      links take the lighter indigo the site already keeps for dark surfaces. */
