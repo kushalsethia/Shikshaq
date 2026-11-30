@@ -287,76 +287,81 @@
 
   /* ---- Dark theme (30 Nov 2026; PRD "Dark mode for Shikshaq") ------------
      `.dark` on <html>, set by next-themes and, before first paint, by the
-     script at the top of index.html. Warm, like the light theme: the page is
-     the #171412 already in index.html's dark theme-color tag. Starting values
-     from the PRD, pending owner sign-off on the colours:
-         page #171412   card #221F1C   muted #2A2622   hairline #3A3530
-         text #F2ECE4 (13.97:1 on card)   secondary #B5ADA3 (7.39:1)
-     The brand orange #FF8000 stays as it is (6.51:1 on card) and keeps its
-     dark ink. The indigo FILL stays #4351FF so white text on it still passes;
-     indigo as TEXT moves to #8B93FF (6.02:1), see `.dark .text-brand-blue`.
+     script at the top of index.html. NEUTRAL, not warm: the PRD's warm
+     browns read as muddy to the owner (30 Nov 2026), so the dark ground is a
+     plain near-black with a faint cool cast:
+         page #111214   card #1B1C1F   muted #232428   hairline #2F3036
+         text #ECEDEF (14.6:1 on card)   secondary #A1A3AB (6.7:1)
+     Orange and indigo FILLS are softened (see below) so big blocks do not
+     glare; indigo as TEXT moves to #8B93FF, see `.dark .text-brand-blue`.
      Staff screens never get this class yet (phase 2, src/lib/theme.ts).     */
   .dark {
     color-scheme: dark;
 
-    --background: 24 12.2% 8%;            /* #171412 */
-    --foreground: 34.3 35% 92.2%;         /* #F2ECE4 */
-    --card: 30 9.7% 12.2%;                /* #221F1C */
-    --card-foreground: 34.3 35% 92.2%;
-    --popover: 30 9.7% 12.2%;
-    --popover-foreground: 34.3 35% 92.2%;
-    --primary: 34.3 35% 92.2%;
-    --primary-foreground: 24 12.2% 8%;
-    --secondary: 30 11.4% 17.3%;          /* #312C27 */
-    --secondary-foreground: 34.3 35% 92.2%;
-    --muted: 30 10.5% 14.9%;              /* #2A2622 */
-    --muted-foreground: 33.3 10.8% 67.5%; /* #B5ADA3 */
-    --accent: 30 11.4% 17.3%;
-    --accent-foreground: 34.3 35% 92.2%;
+    --background: 228 8% 7.1%;            /* #111214 */
+    --foreground: 220 8% 93%;             /* #ECEDEF */
+    --card: 225 7% 11.4%;                 /* #1B1C1F */
+    --card-foreground: 220 8% 93%;
+    --popover: 225 7% 11.4%;
+    --popover-foreground: 220 8% 93%;
+    --primary: 220 8% 93%;
+    --primary-foreground: 228 8% 7.1%;
+    --secondary: 230 7% 17.6%;            /* #2A2B30 */
+    --secondary-foreground: 220 8% 93%;
+    --muted: 228 7% 14.7%;                /* #232428 */
+    --muted-foreground: 228 6% 65%;        /* #A1A3AB, 6.7:1 on card */
+    --accent: 230 7% 17.6%;
+    --accent-foreground: 220 8% 93%;
     /* Text on card 4.8:1; as a fill it carries the page ink (5.0:1), not white. */
     --destructive: 0 75% 64%;
     --destructive-foreground: 0 0% 12.2%;
-    --border: 30 9.4% 20.8%;              /* #3A3530 */
-    --input: 30 9.4% 20.8%;
-    --ring: 33 20% 80%;
+    --border: 231 7% 19.8%;               /* #2F3036 */
+    --input: 231 7% 19.8%;
+    --ring: 225 8% 80%;
 
-    --warm-page: #171412;
-    --warm-card: #221F1C;
-    --warm-muted: #2A2622;
-    --warm-band: #2E2925;
-    --warm-hairline: #3A3530;
-    --warm-hairline-raised: #3D3833;
-    --warm-hairline-strong: #4A443E;
+    --warm-page: #111214;
+    --warm-card: #1B1C1F;
+    --warm-muted: #232428;
+    --warm-band: #26272B;
+    --warm-hairline: #2F3036;
+    --warm-hairline-raised: #33343A;
+    --warm-hairline-strong: #43454C;
     /* Lighter than the page and the cards, so the footer, the top bar and the
        dark pills stay a visible slab instead of melting into the page. */
-    --panel-dark: #302B27;
+    --panel-dark: #2A2B30;
 
-    --text-prose: #DDD5CB;
-    --text-secondary: #B5ADA3;
-    --text-tertiary: #A8A096;
-    --text-quaternary: #958D84;          /* 4.9:1 on card */
-    --mint: #16302A;
+    --text-prose: #D4D5DA;
+    --text-secondary: #A1A3AB;
+    --text-tertiary: #979AA2;
+    --text-quaternary: #8B8D95;          /* 5.0:1 on card */
+    --mint: #1C2622;
     --mint-solid: #2E9E5C;
-    --peach-tint: #3A2A1E;
+    --peach-tint: #29231E;
 
-    --brand-subtle: 28 48% 15%;          /* dark orange tint */
+    /* Softer fills in dark (owner, 30 Nov 2026: the full #FF8000 and #4351FF
+       blocks glared). Still clearly the brand; ink on the orange 5.0:1, white
+       on the indigo 6.3:1. */
+    --brand: 30 85% 46%;                 /* #D9760F */
+    --brand-hover: 30 85% 41%;
+    --brand-blue: 235 55% 50%;           /* #3945C6 */
+    --brand-subtle: 28 22% 14%;          /* a hint of orange, not a brown wash */
     --brand-deep: 30 100% 68%;           /* #FFAD5C, 7.9:1 on its tint */
-    --brand-blue-subtle: 235 40% 18%;    /* dark indigo tint */
+    --brand-blue-subtle: 235 22% 16%;    /* a hint of indigo */
     --brand-blue-deep: 236 100% 77%;     /* #8B93FF, 5.5:1 on its tint */
-    --brand-blue-hover: 235 100% 68%;
+    --brand-blue-hover: 235 62% 58%;
 
-    --mosaic-blue-bg: 210 35% 18%;
+    --mosaic-blue-bg: 210 18% 16%;
     --mosaic-blue-text: 210 60% 82%;
-    --mosaic-mint-bg: 168 35% 16%;
+    --mosaic-mint-bg: 168 16% 15%;
     --mosaic-mint-text: 168 50% 78%;
-    --mosaic-purple-bg: 262 30% 20%;
+    --mosaic-purple-bg: 262 16% 17%;
     --mosaic-purple-text: 262 60% 84%;
 
     --success: #4CAF50;
-    --success-subtle-bg: #1A3320;
+    --success-subtle-bg: #1B2A20;
     --success-subtle-text: #8FD19E;
-    --error-secondary-text: #B5ADA3;
-    --surface-panel-light: #262220;
+    --error-secondary-text: #A1A3AB;
+    --surface-panel-light: #222327;
 
     /* Shadows: an ink ring vanishes on a dark page, so the ring becomes a
        faint light hairline and the drop a deeper black. Same family, same
@@ -385,46 +390,46 @@
       0 0 0 1px rgb(255 255 255 / 0.1),
       0 1px 2px 0 rgb(0 0 0 / 0.5),
       0 8px 16px -4px rgb(0 0 0 / 0.55);
-    --shadow-card-bone: 0 0 0 1px #3A3530, 0 10px 26px rgba(0, 0, 0, 0.4);
+    --shadow-card-bone: 0 0 0 1px #2F3036, 0 10px 26px rgba(0, 0, 0, 0.4);
     --shadow-card-mint: 0 10px 26px rgba(0, 0, 0, 0.4);
 
-    --sidebar-background: 30 9.7% 12.2%;
-    --sidebar-foreground: 34.3 35% 92.2%;
-    --sidebar-primary: 34.3 35% 92.2%;
-    --sidebar-primary-foreground: 24 12.2% 8%;
-    --sidebar-accent: 30 11.4% 17.3%;
-    --sidebar-accent-foreground: 34.3 35% 92.2%;
-    --sidebar-border: 30 9.4% 20.8%;
-    --sidebar-ring: 33 20% 80%;
+    --sidebar-background: 225 7% 11.4%;
+    --sidebar-foreground: 220 8% 93%;
+    --sidebar-primary: 220 8% 93%;
+    --sidebar-primary-foreground: 228 8% 7.1%;
+    --sidebar-accent: 230 7% 17.6%;
+    --sidebar-accent-foreground: 220 8% 93%;
+    --sidebar-border: 231 7% 19.8%;
+    --sidebar-ring: 225 8% 80%;
 
     /* Subject cards (src/lib/subject-palette.ts, darkSubjectDeclarations()). */
-    --subject-maths-tint: #3D2A1A;
-    --subject-maths-text: #EACFB8;
-    --subject-maths-meta: #BFAC9B;
-    --subject-science-tint: #1A3D28;
-    --subject-science-text: #B8EACD;
-    --subject-science-meta: #9BBFAA;
-    --subject-english-tint: #1A3D3D;
-    --subject-english-text: #B8EAEA;
-    --subject-english-meta: #9BBFBF;
-    --subject-commerce-tint: #1A263D;
-    --subject-commerce-text: #B8C9EA;
-    --subject-commerce-meta: #9BA7BF;
-    --subject-computer-tint: #311A3D;
-    --subject-computer-text: #DAB8EA;
-    --subject-computer-meta: #B39BBF;
-    --subject-hindi-tint: #3D1A1A;
-    --subject-hindi-text: #EAB8B8;
-    --subject-hindi-meta: #BF9B9B;
-    --subject-history-tint: #3D2E1A;
-    --subject-history-text: #EAD5B8;
-    --subject-history-meta: #BFB09B;
-    --subject-geography-tint: #1A3D31;
-    --subject-geography-text: #B8EADA;
-    --subject-geography-meta: #9BBFB3;
-    --subject-neutral-tint: #2A2622;
-    --subject-neutral-text: #F2ECE4;
-    --subject-neutral-meta: #B5ADA3;
+    --subject-maths-tint: #2C2621;
+    --subject-maths-text: #EDCFB6;
+    --subject-maths-meta: #B6ADA5;
+    --subject-science-tint: #212C25;
+    --subject-science-text: #B6EDCD;
+    --subject-science-meta: #A5B6AC;
+    --subject-english-tint: #212C2C;
+    --subject-english-text: #B6EDED;
+    --subject-english-meta: #A5B6B6;
+    --subject-commerce-tint: #21242C;
+    --subject-commerce-text: #B6C8ED;
+    --subject-commerce-meta: #A5ABB6;
+    --subject-computer-tint: #28212C;
+    --subject-computer-text: #DAB6ED;
+    --subject-computer-meta: #B0A5B6;
+    --subject-hindi-tint: #2C2121;
+    --subject-hindi-text: #EDB6B6;
+    --subject-hindi-meta: #B6A5A5;
+    --subject-history-tint: #2C2721;
+    --subject-history-text: #EDD6B6;
+    --subject-history-meta: #B6AFA5;
+    --subject-geography-tint: #212C28;
+    --subject-geography-text: #B6EDDA;
+    --subject-geography-meta: #A5B6B0;
+    --subject-neutral-tint: #232428;
+    --subject-neutral-text: #ECEDEF;
+    --subject-neutral-meta: #A1A3AB;
   }
 
   /* The near-black slabs (footer, desktop top bar, dark pills) write their

@@ -296,15 +296,16 @@ export function resolveSubjectFamily(subject: string | null | undefined): Subjec
  * light hex as the fallback: `var(--subject-maths-tint, #FCEBDB)`. Nothing
  * defines those variables in the light theme, so light renders the exact hex it
  * always did. The `.dark` block in src/index.css defines them from
- * darkSubjectDeclarations() below (a test keeps the two in step): a deep muted
- * tint at 17% lightness, a pale title at 82% and a soft meta at 68%, the same
+ * darkSubjectDeclarations() below (a test keeps the two in step): a near-neutral
+ * card with only a hint of the hue (15% lightness, at most 14% saturation),
+ * a pale tinted title at 82% and a grey meta at 68%, the same
  * hue as the light colour. `solid` (icon tiles) and `badgeText` stay hex: a
  * saturated fill reads on either ground. */
-const DARK_TINT_L = 17;
-const DARK_TINT_S_MAX = 40;
-const DARK_TEXT_S = 55;
+const DARK_TINT_L = 15;
+const DARK_TINT_S_MAX = 14;
+const DARK_TEXT_S = 60;
 const DARK_TEXT_L = 82;
-const DARK_META_S = 22;
+const DARK_META_S = 10;
 const DARK_META_L = 68;
 
 type ThemedRole = 'tint' | 'text' | 'meta';
@@ -327,9 +328,9 @@ export function darkSubjectDeclarations(): string[] {
     lines.push(`--subject-${family}-text: ${hslToHex(seed.h, DARK_TEXT_S, DARK_TEXT_L)};`);
     lines.push(`--subject-${family}-meta: ${hslToHex(seed.h, DARK_META_S, DARK_META_L)};`);
   }
-  lines.push('--subject-neutral-tint: #2A2622;');
-  lines.push('--subject-neutral-text: #F2ECE4;');
-  lines.push('--subject-neutral-meta: #B5ADA3;');
+  lines.push('--subject-neutral-tint: #232428;');
+  lines.push('--subject-neutral-text: #ECEDEF;');
+  lines.push('--subject-neutral-meta: #A1A3AB;');
   return lines;
 }
 

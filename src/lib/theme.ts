@@ -28,4 +28,4 @@ export function isStaffPath(pathname: string): boolean {
 }
 
 /** The browser-bar colour for each theme (the page background). */
-export const THEME_COLOR = { light: '#F9F5F1', dark: '#171412' } as const;
+export const THEME_COLOR = { light: '#F9F5F1', dark: '#111214' } as const;
