@@ -102,7 +102,7 @@ export function ExpandableTabs({
                 active ? 'h-[46px] px-5' : 'h-11'
               } ${
                 isDark
-                  ? `focus-visible:ring-offset-panel ${active ? `${accentBg} btn-glow ${tab.accent === 'brand-blue' ? 'btn-glow-indigo' : 'btn-glow-brand'}` : ''}`
+                  ? `focus-visible:ring-offset-panel ${active ? accentBg : ''}`
                   : `focus-visible:ring-offset-background ${active ? `${accentBg} shadow-border-hover` : 'text-foreground hover:bg-muted'}`
               }`}
             >

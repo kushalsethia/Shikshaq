@@ -52,14 +52,12 @@ const ACCENT = {
     subtle: 'bg-brand-subtle text-brand',
     text: 'text-brand',
     ring: 'focus-visible:ring-focus',
-    glow: 'btn-glow btn-glow-brand',
   },
   papers: {
     solid: 'bg-brand-blue text-brand-blue-foreground hover:bg-brand-blue-hover',
     subtle: 'bg-brand-blue-subtle text-brand-blue',
     text: 'text-brand-blue',
     ring: 'focus-visible:ring-brand-blue',
-    glow: 'btn-glow btn-glow-indigo',
   },
 } as const;
 
@@ -946,7 +944,7 @@ export function SearchControl({ className = '', align = 'center', stackedToggle 
             <button
               type="button"
               onClick={runSearch}
-              className={`hidden h-11 flex-none items-center gap-2 whitespace-nowrap rounded-full px-5 text-sm font-bold transition-colors duration-150 active:scale-press xl:flex ${FOCUS} ${accent.solid} ${accent.ring} ${accent.glow}`}
+              className={`hidden h-11 flex-none items-center gap-2 whitespace-nowrap rounded-full px-5 text-sm font-bold transition-colors duration-150 active:scale-press xl:flex ${FOCUS} ${accent.solid} ${accent.ring}`}
             >
               Search
               <ArrowRight className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
@@ -1088,8 +1086,8 @@ export function SearchControl({ className = '', align = 'center', stackedToggle 
                  itself is hidden. */
               className={`${inlineFacetsDesktop && !reveal ? 'xl:hidden' : ''} ${
                 heroDesk
-                  ? `flex h-[46px] flex-none items-center justify-center gap-2 rounded-full px-5 text-sm font-bold transition-colors duration-150 active:scale-press ${FOCUS} ${accent.solid} ${accent.ring} ${accent.glow}`
-                  : `flex h-11 flex-none items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors duration-150 active:scale-press ${FOCUS} ${accent.solid} ${accent.ring} ${accent.glow} ${
+                  ? `flex h-[46px] flex-none items-center justify-center gap-2 rounded-full px-5 text-sm font-bold transition-colors duration-150 active:scale-press ${FOCUS} ${accent.solid} ${accent.ring}`
+                  : `flex h-11 flex-none items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors duration-150 active:scale-press ${FOCUS} ${accent.solid} ${accent.ring} ${
                       narrow ? 'w-11' : 'px-4'
                     }`
               }`}

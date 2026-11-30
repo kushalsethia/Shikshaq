@@ -447,46 +447,6 @@
 
   /* Indigo as text: #4351FF is only 3.01:1 on the dark card, so text and
      links take the lighter indigo the site already keeps for dark surfaces. */
-  /* Glowing buttons, dark theme only (owner, 30 Nov 2026: "colourful glows
-     behind buttons with sexy animations"). The orange and indigo buttons
-     (button.tsx primary / indigo) carry `btn-glow`; in light the class does
-     nothing. In dark: a soft coloured glow that slowly breathes, a brighter
-     bloom on hover, and a light sheen that sweeps across on hover. Shadow and
-     background-position only, no layout. This knowingly departs from
-     CRAFT.md's "no wide soft blurs" for these two buttons, by the owner's ask.
-     Reduced motion: the glow stays, the breathing and the sweep stop. */
-  .dark .btn-glow {
-    --glow: 30 85% 50%;
-    background-image: linear-gradient(110deg, transparent 38%, rgb(255 255 255 / 0.32) 50%, transparent 62%);
-    background-size: 260% 100%;
-    background-position: 140% 0;
-    background-repeat: no-repeat;
-    transition: background-position 700ms var(--ease-out-strong), background-color 150ms ease, box-shadow 250ms var(--ease-out-strong), transform 150ms var(--ease-out-strong);
-  }
-  .dark .btn-glow-indigo { --glow: 236 90% 66%; }
-  .dark .btn-glow:not(:focus-visible) {
-    animation: glow-breathe 2.8s ease-in-out infinite alternate;
-  }
-  .dark .btn-glow:hover {
-    background-position: -40% 0;
-  }
-  .dark .btn-glow:hover:not(:focus-visible) {
-    animation: none;
-    box-shadow: 0 0 0 1px hsl(var(--glow) / 0.8), 0 0 28px 4px hsl(var(--glow) / 0.85), 0 0 70px 14px hsl(var(--glow) / 0.4);
-  }
-  .dark .btn-glow:disabled { animation: none; box-shadow: none; }
-  @keyframes glow-breathe {
-    from { box-shadow: 0 0 0 1px hsl(var(--glow) / 0.45), 0 0 16px 1px hsl(var(--glow) / 0.5), 0 0 36px 4px hsl(var(--glow) / 0.22); }
-    to   { box-shadow: 0 0 0 1px hsl(var(--glow) / 0.65), 0 0 24px 3px hsl(var(--glow) / 0.72), 0 0 56px 10px hsl(var(--glow) / 0.32); }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .dark .btn-glow:not(:focus-visible) {
-      animation: none;
-      box-shadow: 0 0 0 1px hsl(var(--glow) / 0.45), 0 0 16px 0 hsl(var(--glow) / 0.4);
-    }
-    .dark .btn-glow, .dark .btn-glow:hover { background-image: none; }
-  }
-
   .dark .bg-foreground.text-background {
     color: hsl(var(--background));
   }
