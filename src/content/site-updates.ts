@@ -14,6 +14,9 @@ export const SITE_UPDATES: SiteUpdate[] = [
     fixes: [
       "The notes did not say how to run a single test or the browser tests. Now they do.",
       "The first page of the project still told people to use an old publishing command that must not be used. Now it says so.",
+    ],
+  },
+  {
     id: "pr-163",
     pr: 163,
     date: "2026-12-04",
