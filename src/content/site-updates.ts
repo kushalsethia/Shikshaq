@@ -5,7 +5,7 @@ export const SITE_UPDATES: SiteUpdate[] = [
   {
     id: "pr-172",
     pr: 172,
-    date: "2026-12-16",
+    date: "2026-12-17",
     title: "Games: skip, return and a clearer Get questions",
     summary: "Approve questions on the games site lets you skip a batch or a single question, give everything back at once, and tells you plainly when your board has run out. Questions the AI made from memory now carry an orange note, and held batches go back sooner.",
     area: "games",
