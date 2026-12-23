@@ -3,7 +3,7 @@ import type Fuse from 'fuse.js';
 import { supabase } from '@/integrations/supabase/client';
 import { pageAllTeachers } from '@/lib/teachers';
 import { loadPausedSlugs, withoutPaused } from '@/lib/paused-teachers';
-import { loadSubmittedPapers } from '@/lib/submitted-papers';
+import { loadSubmittedPapers, type SubmittedPaper } from '@/lib/submitted-papers';
 import { loadPaperIndex, hasYear } from '@/lib/question-bank';
 import { bankSubjectToSite } from '@/lib/subject-vocabulary';
 import { parsePaperQuery, paperQueryHasFacets, paperMatchesParsedQuery } from '@/lib/paper-query';
@@ -81,6 +81,10 @@ const PAPER_INDEX_LIMIT = 500;
    teachers do not stay in the search for the whole visit. */
 let pauseKnown = true;
 
+/* The same for the submitted papers: false while they could not be read. A failed read of that short list must not take
+   teacher search away with it, and must not stand as "there are none" for the rest of the visit either. */
+let submittedKnown = true;
+
 async function loadIndex(): Promise<void> {
   const [teachersPaged, submittedRows, bankRes] = await Promise.all([
     pageAllTeachers({
@@ -89,9 +93,9 @@ async function loadIndex(): Promise<void> {
       maxPages: TEACHER_INDEX_PAGES,
     }),
     /* The submitted `papers` list is one shared read (lib/submitted-papers.ts, no file_url: the
-       column is closed to signed-out visitors and naming it fails the whole request). It rejects
-       when it fails, so a failure is a failed index, never an index with no papers in it. */
-    loadSubmittedPapers(),
+       column is closed to signed-out visitors and naming it fails the whole request). null = the read
+       failed: the index is built without them and ensureLoaded asks again. */
+    loadSubmittedPapers().catch(() => null),
     /* The question bank was invisible to search: 193 papers you could reach
        from /past-papers but could not find by typing their school's name.
        It is the light 31KB index, not the 2.5MB bank, and it is caught on its
@@ -166,15 +170,20 @@ async function loadIndex(): Promise<void> {
       year: hasYear(b.year) ? Number(String(b.year).slice(0, 4)) : 0,
     };
   });
-  const submittedHits: PaperHit[] = [...submittedRows]
+  submittedKnown = submittedRows !== null;
+  papersCache = [...submittedPaperHits(submittedRows ?? []), ...bankHits];
+}
+
+function submittedPaperHits(rows: SubmittedPaper[]): PaperHit[] {
+  return [...rows]
     .sort((x, y) => y.year - x.year || x.id.localeCompare(y.id))
     .slice(0, PAPER_INDEX_LIMIT)
     .map(({ id, title, school, subject, class: cls, board, exam_type, year }) => ({ id, title, school, subject, class: cls, board, exam_type, year }));
-  papersCache = [...submittedHits, ...bankHits];
 }
 
 export function invalidateSearchIndexCache() {
   pauseKnown = true;
+  submittedKnown = true;
   teachersCache = null;
   papersCache = null;
   loadPromise = null;
@@ -281,6 +290,18 @@ export function useSearchIndex() {
           const paused = await loadPausedSlugs();
           teachersCache = withoutPaused(teachersCache, paused);
           pauseKnown = true;
+        } catch {
+          /* still unknown: the next call tries again */
+        }
+      }
+      if (!submittedKnown) {
+        try {
+          const rows = await loadSubmittedPapers();
+          submittedKnown = true;
+          if (rows.length > 0) {
+            papersCache = [...submittedPaperHits(rows), ...papersCache];
+            papersFuse.current = null; // built without them: build it again below
+          }
         } catch {
           /* still unknown: the next call tries again */
         }

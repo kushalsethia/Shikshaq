@@ -556,6 +556,8 @@ export default function TeacherProfile() {
   const back = backTarget(location.state, (window.history.state as { idx?: number } | null)?.idx, BROWSE_PATH);
   const backHref = back.kind === 'path' ? back.to : ((location.state as { fromBrowse?: string }).fromBrowse ?? BROWSE_PATH);
   const goBack = (e?: React.MouseEvent) => {
+    // Ctrl, Cmd or Shift with a click means "open it in a new tab or window": leave that to the browser.
+    if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return;
     e?.preventDefault();
     if (back.kind === 'history') navigate(-1);
     else navigate(back.to);
@@ -897,7 +899,8 @@ export default function TeacherProfile() {
   const similarHref = (() => {
     const params = new URLSearchParams();
     if (primarySubject) params.set('filter_subjects', primarySubject);
-    if (areaLabel) params.set('filter_areas', areaLabel);
+    // Only a real area: no teacher is filed under "Kolkata", so that one always gave an empty list.
+    if (teacher.area) params.set('filter_areas', teacher.area);
     const qs = params.toString();
     return `${BROWSE_PATH}${qs ? `?${qs}` : ''}`;
   })();

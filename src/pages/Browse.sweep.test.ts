@@ -23,6 +23,14 @@ describe('Browse teacher fetch', () => {
     expect(browse).toContain('const requestKey = `${req.key}|${retryToken}`;');
   });
 
+  it('a filter added and taken away again leaves nothing "still loading" behind', () => {
+    // 24 Dec 2026: the shortcut for "this list is already here" left the abandoned request marked as running, so the page
+    // stayed dimmed and picking the same filter again fetched nothing.
+    const start = browse.indexOf('if (lastFetchKeyRef.current === requestKey && lastEnrichedRef.current) {');
+    const shortcut = browse.slice(start, browse.indexOf('return;', start));
+    for (const line of ['inFlightKeyRef.current = null;', 'setLoading(false);', 'setFetchError(false);']) expect(shortcut).toContain(line);
+  });
+
   it('the address-to-filters effect and the fetch use the same merge rule', () => {
     expect(browse).toContain('mergeTextAndPicked(extractTextFilters(searchQuery, subjects), urlFilters)');
     expect(browse).toContain('effective: effectiveFilters');
@@ -79,13 +87,15 @@ describe('other files in this batch', () => {
     expect(sc).not.toContain('fixed inset-0 backdrop-blur-md');
   });
 
-  it('search reads the shared lists, and a failed papers list fails the index loudly', () => {
+  it('search reads the shared lists, and a failed papers list costs the papers only, until the next try', () => {
     const idx = read('../hooks/useSearchIndex.ts');
     expect(idx).toContain('loadSubmittedPapers()');
     expect(idx).toContain('loadPausedSlugs()');
     expect(idx).not.toContain("from('papers')");
     expect(idx).not.toContain(".eq('is_paused'");
     expect(idx).toContain('if (!pauseKnown)');
+    expect(idx).toContain('loadSubmittedPapers().catch(() => null)');
+    expect(idx).toContain('if (!submittedKnown)');
   });
 
   it('the papers nudge reads the shared submitted list', () => {

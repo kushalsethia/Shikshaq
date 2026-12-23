@@ -358,6 +358,9 @@ function mapShikshaqmineProfileRow(row: any): ShikshaqmineProfile {
   };
 }
 
+/** How long one teacher's own row is kept on the device. */
+const PROFILE_ROW_MS = 5 * 60 * 1000;
+
 /** Fetch the full Shikshaqmine profile slice for one slug, cached.
  *  null = no such row. A FAILED read throws, so the page can offer a retry
  *  instead of telling a parent that experience and fees are "not listed". */
@@ -380,8 +383,9 @@ export async function getShikshaqmineProfileBySlug(slug: string): Promise<Shiksh
 
   if (error) throw new Error(`teacher details ${slug}: ${error.message}`);
   if (!data) return null;
-  // A row read without is_paused is not kept: it would later read as "not paused".
-  if (withPaused) setCache(cacheKey, data, CACHE_TTL.SHIKSHAQMINE);
+  // A row read without is_paused is not kept: it would later read as "not paused". Five minutes, like the lists: a teacher
+  // who pauses must not go on being offered here for half an hour after the lists have dropped them.
+  if (withPaused) setCache(cacheKey, data, PROFILE_ROW_MS);
   return mapShikshaqmineProfileRow(data);
 }
 

@@ -901,6 +901,16 @@ export default function Browse({ manageSeo = true, pageContext, seo, locality }:
         setDisplayedTeachers(sorted.slice(0, pageSize));
         setTeachers(sorted);
         setHasMore(sorted.length > pageSize);
+        /* A filter added and taken away again lands here while the added filter's fetch is still running. Taking
+           a new id above made that fetch stale, so it will never clear up after itself: do it here, or the page
+           stays "loading" and picking the same filter again is mistaken for a request already on its way. */
+        inFlightKeyRef.current = null;
+        if (loadingTimeoutRef.current) {
+          clearTimeout(loadingTimeoutRef.current);
+          loadingTimeoutRef.current = null;
+        }
+        setLoading(false);
+        setFetchError(false);
         return;
       }
       inFlightKeyRef.current = requestKey;

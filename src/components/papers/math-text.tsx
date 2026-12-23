@@ -77,6 +77,16 @@ import 'katex/dist/katex.min.css';
 const MAX_CACHE = 5000;
 const katexCache = new Map<string, string>();
 
+/* A formula wider than the line scrolls inside its own box instead of pushing
+   the page sideways. The formula library draws a little outside the size it
+   reports (a subscript 2px to the right and a few px below, a chemical formula
+   10px), so a bare scrolling box put a grey scrollbar under "x_1" on Windows and
+   cut the foot off an integral. The padding makes room for that and the same
+   margin taken back keeps every line exactly as tall and as wide as without it.
+   Measured on 1,935 formulas: no bar unless the formula really is too wide. */
+const MATH_BOX =
+  'inline-block max-w-full overflow-x-auto overflow-y-hidden align-middle py-[0.35em] -my-[0.35em] pr-[0.8em] -mr-[0.8em]';
+
 /* mhchem (`\ce{...}`) is a KaTeX contrib module, not part of core KaTeX, and
    is only needed the moment a Chemistry paper uses it (zero live rows do,
    today — see UnlimitedOCR/playbook/RENDERER_TODO.md item 1). Loading it
@@ -270,9 +280,7 @@ function renderLeafWithMath(value: string, parts: Seg[], keyPrefix: string): Rea
       html ? (
         <span
           key={`${keyPrefix}-m${n++}`}
-          /* A formula wider than the line scrolls inside its own box instead
-             of pushing the page sideways. */
-          className="inline-block max-w-full overflow-x-auto overflow-y-hidden align-middle"
+          className={MATH_BOX}
           dangerouslySetInnerHTML={{ __html: html }}
         />
       ) : (
