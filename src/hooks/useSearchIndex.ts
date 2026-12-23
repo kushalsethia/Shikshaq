@@ -237,6 +237,8 @@ export function useSearchIndex() {
     papersCache ? Array.from(new Set(papersCache.map((p) => displaySchool(p.school)))).filter(isRealSchoolLabel).sort() : []
   );
   const papersFuse = useRef<Fuse<PaperHit> | null>(null);
+  /** The list papersFuse was built from, so a list that grew since is noticed. */
+  const builtFrom = useRef<PaperHit[] | null>(null);
   const searchByNameRef = useRef<typeof SearchByNameFn | null>(null);
   const building = useRef(false);
 
@@ -245,6 +247,7 @@ export function useSearchIndex() {
     searchByNameRef.current = searchByNameFn;
     /* board/exam_type/year were not searchable at all, so "ICSE 2024" and
        "prelim" matched nothing however many such papers existed. */
+    builtFrom.current = papersCache;
     papersFuse.current = new FuseCtor(papersCache ?? [], {
       includeScore: true,
       threshold: 0.35,
@@ -297,16 +300,16 @@ export function useSearchIndex() {
       if (!submittedKnown) {
         try {
           const rows = await loadSubmittedPapers();
-          submittedKnown = true;
-          if (rows.length > 0) {
-            papersCache = [...submittedPaperHits(rows), ...papersCache];
-            papersFuse.current = null; // built without them: build it again below
+          // Another search box may have added them while this one waited.
+          if (!submittedKnown) {
+            submittedKnown = true;
+            if (rows.length > 0) papersCache = [...submittedPaperHits(rows), ...papersCache];
           }
         } catch {
           /* still unknown: the next call tries again */
         }
       }
-      if (!papersFuse.current) await buildFuseIndexes();
+      if (!papersFuse.current || builtFrom.current !== papersCache) await buildFuseIndexes();
       setReady(true);
       return;
     }

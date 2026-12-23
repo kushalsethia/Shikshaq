@@ -164,8 +164,6 @@ export interface TeacherCardLite {
   minFees?: number | null;
   maxFees?: number | null;
   area?: string | null;
-  /** True when the card-details read failed for this teacher, so the missing facts are not "none listed". */
-  detailsFailed?: boolean;
 }
 
 /* The subjects table is small and effectively static, and getTeachersByIds
@@ -230,7 +228,7 @@ async function enrichTeacherRows(results: any[]): Promise<TeacherCardLite[]> {
   if (results.length === 0) return [];
 
   const slugs = results.map((t) => t.slug);
-  const [{ map: basicMap, failed }, subjectsTableData] = await Promise.all([
+  const [{ map: basicMap }, subjectsTableData] = await Promise.all([
     fetchBasicBySlugs(slugs),
     loadSubjectsTable(),
   ]);
@@ -255,7 +253,6 @@ async function enrichTeacherRows(results: any[]): Promise<TeacherCardLite[]> {
       minFees: basic?.minFees ?? null,
       maxFees: basic?.maxFees ?? null,
       area: basic?.area ?? null,
-      detailsFailed: !basic && failed.has(teacher.slug),
     };
   });
 }
