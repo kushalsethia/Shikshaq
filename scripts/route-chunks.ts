@@ -18,7 +18,9 @@ import * as path from 'path';
 
 interface ManifestChunk {
   file: string;
+  name?: string;
   isEntry?: boolean;
+  isDynamicEntry?: boolean;
   imports?: string[];
   css?: string[];
 }
@@ -70,12 +72,20 @@ function closure(manifest: Manifest, key: string, seen = new Set<string>()): Set
   return seen;
 }
 
+/** Where a page is in the manifest. Vite files a page under its source path, except one that other pages import too
+ *  (Browse, inside the subject, board and area pages): that one is filed under its built name, so look by name. */
+function pageKey(manifest: Manifest, page: string): string | null {
+  const bySource = `src/pages/${page}.tsx`;
+  if (manifest[bySource]) return bySource;
+  return Object.keys(manifest).find((k) => manifest[k].isDynamicEntry && manifest[k].name === page) ?? null;
+}
+
 /** The <link> tags for one route, '' when there is nothing to add. Files the template already asks for are left out. */
 export function routeChunkTags(manifest: Manifest | null, routePath: string, template: string): string {
   const page = pageForRoute(routePath);
   if (!manifest || !page) return '';
-  const key = `src/pages/${page}.tsx`;
-  if (!manifest[key]) return '';
+  const key = pageKey(manifest, page);
+  if (!key) return '';
   const js: string[] = [];
   const css = new Set<string>();
   for (const k of closure(manifest, key)) {

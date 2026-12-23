@@ -64,6 +64,17 @@ describe('routeChunkTags', () => {
     expect(routeChunkTags(home, '/', template)).toBe('<link rel="modulepreload" crossorigin href="/assets/Index-1.js" />');
   });
 
+  it('finds a page that other pages import too, which the manifest files under its built name', () => {
+    const shared: Manifest = {
+      '_Browse-1.js': { file: 'assets/Browse-1.js', name: 'Browse', isDynamicEntry: true, imports: ['index.html', '_card-1.js'] },
+      '_card-1.js': { file: 'assets/card-1.js', name: 'card' },
+      'index.html': { file: 'assets/index-1.js', name: 'index', isEntry: true },
+    };
+    const tags = routeChunkTags(shared, '/all-tuition-teachers-in-kolkata', template);
+    expect(tags).toContain('href="/assets/Browse-1.js"');
+    expect(tags).toContain('href="/assets/card-1.js"');
+  });
+
   it('adds nothing without a manifest, for an unknown route, or for a page the build does not have', () => {
     expect(routeChunkTags(null, '/', template)).toBe('');
     expect(routeChunkTags(manifest, '/no-such-page', template)).toBe('');
