@@ -1310,7 +1310,7 @@ export default function Index() {
                     className={`flex h-[52px] min-h-[44px] items-center justify-between gap-2 rounded-full px-[18px] transition-transform duration-tap hover:-translate-y-0.5 active:scale-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 animate-card-reveal ${BOARD_FILLS[b] ?? 'bg-muted text-foreground'} ${BOARD_TILT_CLASSES[i % BOARD_TILT_CLASSES.length]}`}
                   >
                     <span className="font-display text-[17px] font-bold">{b}</span>
-                    <span className="text-[14px] tabular-nums opacity-80">
+                    <span className="text-[14px] tabular-nums opacity-90">
                       {boardCounts[b]} {boardCounts[b] === 1 ? 'teacher' : 'teachers'}
                     </span>
                   </Link>

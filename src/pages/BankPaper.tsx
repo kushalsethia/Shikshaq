@@ -1097,7 +1097,7 @@ export default function BankPaper() {
 
         {paper && !paper.needsReview && (
           <div className="mt-4 rounded-[24px] bg-brand p-[18px]">
-            <p className="text-[17px] font-extrabold tracking-[-0.03em] text-foreground">
+            <p className="text-[17px] font-extrabold tracking-[-0.03em] text-brand-foreground">
               Stuck on one of these?
             </p>
             {/* Was hardcoded to Maths in both the label and the href, which
@@ -1109,7 +1109,7 @@ export default function BankPaper() {
             <Link
               to={teacherPath}
               onClick={() => recordPaperTutorLinkClicked(displaySubject, 'bottom')}
-              className="mt-3 inline-flex h-[46px] items-center rounded-full bg-panel px-5 text-[14px] font-bold text-card transition-transform duration-tap hover:-translate-y-0.5 active:scale-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="mt-3 inline-flex h-[46px] items-center rounded-full bg-panel px-5 text-[14px] font-bold text-background transition-transform duration-tap hover:-translate-y-0.5 active:scale-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               Find {displaySubject} teachers
             </Link>
