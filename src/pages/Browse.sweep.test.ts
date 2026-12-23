@@ -47,7 +47,11 @@ describe('Browse teacher fetch', () => {
     expect(browse).toContain('const list = await loadBrowseList();');
     expect(browse).toContain('forgetBrowseList();');
     expect(browse).not.toContain('CACHE_TTL.TEACHERS_LIST');
-    expect(browse).toContain('prefilterCache.get(req.key)');
+    expect(browse).toContain('prefilterCache.get(key)');
+    expect(browse).toContain('await loadFiltered(req.key, effectiveFilters);');
+    // A filtered list takes its cards from the kept list, each teacher once, and asks only for the ones it lacks.
+    expect(browse).toContain('const missing = slugs.filter((slug) => !kept.has(slug));');
+    expect(browse).toMatch(/const slugs = \[\s+\.\.\.new Set\(/);
   });
 
   it('says so when some teachers did not load, and when the upvote counts did not', () => {

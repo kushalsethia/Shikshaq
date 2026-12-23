@@ -1,6 +1,8 @@
 import { useRef } from 'react';
 import { useLocation, useSearchParams, Navigate } from 'react-router-dom';
 import Browse from './Browse';
+// eslint-disable-next-line react-refresh/only-export-components
+export { firstReads } from './Browse';
 import { SUBJECT_PATH_TO_FILTER } from '@/utils/subjectMapping';
 import { SUBJECT_CONTENT } from '@/content/subject-seo';
 import { SUBJECT_META, subjectSeoTitle } from '@/content/subject-meta';

@@ -16,6 +16,9 @@ import { teacherProfileQuery } from '@/lib/teacher-profile-query';
 export const CODE_WAIT_MS = 2500;
 /** How much longer than the code a teacher's or a paper's own facts may take. */
 export const DATA_WAIT_MS = 1000;
+/** Drawing keeps a slow phone busy for about a second, and a question asked just before it only leaves afterwards (the
+ *  database client looks up the session first, which takes a few turns). This lets the questions go out before. */
+const LET_THEM_LEAVE_MS = 50;
 
 const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
@@ -52,15 +55,27 @@ export async function firstPageReady(pathname: string): Promise<void> {
   if (!page) return;
   // A failure here is not shown here: the page asks again when it is drawn, and it has the message and the Retry.
   const facts = askEarly(page, path)?.catch(() => {});
-  const code = preloadPage(page).then(putFirstAddress).catch(() => {});
+  const code = preloadPage(page)
+    .then(beforeFirstDraw)
+    .then((asked) => (asked ? pause(LET_THEM_LEAVE_MS) : undefined))
+    .catch(() => {});
   await Promise.race([code, pause(CODE_WAIT_MS)]);
   if (facts) await Promise.race([facts, pause(DATA_WAIT_MS)]);
 }
 
+/** What a page file may offer beside the page itself. */
+interface PageModule {
+  firstAddress?: (pathname: string, search: string) => string | null;
+  firstReads?: (search: string) => void;
+}
+
 /** A subject, board or area page is the teacher list with its filter in the address. Put it there before the first draw:
- *  added by the page itself it cost a second one, with nothing on screen in between. */
-function putFirstAddress(module: unknown): void {
-  const { firstAddress } = (module ?? {}) as { firstAddress?: (pathname: string, search: string) => string | null };
-  const next = firstAddress?.(window.location.pathname, window.location.search);
+ *  added by the page itself it cost a second one, with nothing on screen in between. Then send the page's first
+ *  questions, so they are answered while the phone draws instead of after it. */
+function beforeFirstDraw(module: unknown): boolean {
+  const page = (module ?? {}) as PageModule;
+  const next = page.firstAddress?.(window.location.pathname, window.location.search);
   if (next) window.history.replaceState(window.history.state, '', next + window.location.hash);
+  page.firstReads?.(window.location.search);
+  return Boolean(page.firstReads);
 }

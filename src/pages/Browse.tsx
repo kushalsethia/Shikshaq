@@ -201,6 +201,88 @@ interface PrefilterHit {
   truncated: boolean;
 }
 const prefilterCache = createTtlCache<PrefilterHit>(BROWSE_CACHE_MS, 20);
+const prefiltersOnTheirWay = new Map<string, Promise<PrefilterHit>>();
+const SHIKSHAQ_PREFILTER_LIMIT = 1500;
+
+/** The teachers for a set of filters. Asks Shikshaqmine FIRST, with a broad filter the database applies
+ *  (applyServerPrefilters), so a filter change never reads every teacher's details. The cards of the teachers that
+ *  survive come from the kept list of all teachers, asked for at the same moment: one wait instead of two. A teacher
+ *  that list does not have (listed in the last few minutes, or the list did not load) is asked for by name. */
+async function readFiltered(filters: FilterState): Promise<PrefilterHit> {
+  const everyTeacher = loadBrowseList().then((list) => list.rows).catch(() => [] as any[]);
+  const ask = (withPaused: boolean) =>
+    applyServerPrefilters(
+      supabase.from('Shikshaqmine').select(SHIKSHAQ_COLUMNS + (withPaused ? ', is_paused' : '')) as any,
+      filters,
+    ).limit(SHIKSHAQ_PREFILTER_LIMIT);
+
+  let res = await ask(true);
+  if (res.error) {
+    // is_paused may not exist in this environment: fail soft and retry without it rather than losing the whole
+    // filtered result set over one column.
+    if (import.meta.env.DEV) {
+      console.warn('Shikshaqmine prefilter (with is_paused) failed, retrying without it:', res.error.message);
+    }
+    res = await ask(false);
+  }
+  if (res.error) throw res.error; // shown as "could not load", never as "no teachers"
+  const candidateRecords: any[] = res.data || [];
+
+  // The database filter is deliberately over-inclusive (plain substring ILIKE): the real predicate restores exact
+  // token-boundary semantics before this reaches the UI or EmptyResults.
+  const slugs = [
+    ...new Set(
+      filterShikshaqRecords(candidateRecords, filters)
+        .filter((r: any) => r.Slug && !r.is_paused)
+        .map((r: any) => r.Slug as string),
+    ),
+  ];
+  const kept = new Map<string, any>((await everyTeacher).map((t) => [t.slug, t]));
+  const missing = slugs.filter((slug) => !kept.has(slug));
+  const chunks: string[][] = [];
+  for (let i = 0; i < missing.length; i += 200) chunks.push(missing.slice(i, i + 200));
+  const results = await Promise.all(
+    chunks.map((chunk) => supabase.from('teachers_list').select(BROWSE_COLUMNS).in('slug', chunk)),
+  );
+  const failedChunk = results.find((r) => r.error);
+  if (failedChunk?.error) throw failedChunk.error;
+
+  return {
+    candidateRecords,
+    teachersData: [
+      ...slugs.flatMap((slug) => kept.get(slug) ?? []),
+      ...results.flatMap((r) => (r.data as any[]) || []),
+    ],
+    truncated: candidateRecords.length >= SHIKSHAQ_PREFILTER_LIMIT,
+  };
+}
+
+/** Asked again for the same filters within a few minutes (a filter tapped on, off and on again): answered from memory.
+ *  Asked while the same question is on its way: waits for that one. Pull to refresh empties the memory. */
+function loadFiltered(key: string, filters: FilterState): Promise<PrefilterHit> {
+  const hit = prefilterCache.get(key);
+  if (hit) return Promise.resolve(hit);
+  let asked = prefiltersOnTheirWay.get(key);
+  if (!asked) {
+    asked = readFiltered(filters)
+      .then((found) => {
+        prefilterCache.set(key, found);
+        return found;
+      })
+      .finally(() => prefiltersOnTheirWay.delete(key));
+    prefiltersOnTheirWay.set(key, asked);
+  }
+  return asked;
+}
+
+/** The teachers this address opens with, asked for just before the page is drawn (lib/first-page.ts). */
+// eslint-disable-next-line react-refresh/only-export-components
+export function firstReads(search: string): void {
+  const req = resolveTeacherRequest(new URLSearchParams(search), []);
+  if (req.waitingForSubjects) return;
+  const asked = req.hasEffective && !req.isNameSearch ? loadFiltered(req.key, req.effective) : loadBrowseList();
+  asked.catch(() => {}); // the page asks again, and says so if it fails
+}
 
 /**
  * Applies the active sort to the FULL result set (never just the visible page), so
@@ -975,72 +1057,13 @@ export default function Browse({ manageSeo = true, pageContext, seo, locality }:
         let somePartial = false;
 
         if (hasActiveFiltersAfterExtraction && !isNameSearch) {
-          // ---- Server-side filtered path ----
-          // Query Shikshaqmine FIRST with a broad server-side prefilter (applyServerPrefilters),
-          // then fetch only the teachers_list rows that survived it — instead of fetching every
-          // teacher and every teacher's Shikshaqmine row on every filter change.
-          const SHIKSHAQ_PREFILTER_LIMIT = 1500;
-          /* Asked again for the same filters within a few minutes (a filter tapped on, off and on
-             again): answered from memory with no request. Pull to refresh empties it. */
-          const hit = prefilterCache.get(req.key);
-          let candidateRecords: any[];
-          if (hit) {
-            candidateRecords = hit.candidateRecords;
-            teachersData = hit.teachersData;
-            truncated = hit.truncated;
-            allShikshaqData = candidateRecords;
-            lastQueryRef.current = { shikshaqRecords: candidateRecords, effectiveFilters };
-          } else {
-            const runShikshaqQuery = async (withPaused: boolean) => {
-              let q = (supabase.from('Shikshaqmine').select(SHIKSHAQ_COLUMNS + (withPaused ? ', is_paused' : '')) as any);
-              q = applyServerPrefilters(q, effectiveFilters);
-              return q.limit(SHIKSHAQ_PREFILTER_LIMIT);
-            };
-
-            let shikRes = await runShikshaqQuery(true);
-            if (isStale()) return;
-            if (shikRes.error) {
-              // is_paused may not exist in this environment — fail soft and retry without it
-              // rather than losing the whole filtered result set over one column.
-              if (import.meta.env.DEV) {
-                console.warn('Shikshaqmine prefilter (with is_paused) failed, retrying without it:', shikRes.error.message);
-              }
-              shikRes = await runShikshaqQuery(false);
-              if (isStale()) return;
-            }
-
-            if (shikRes.error) throw shikRes.error; // shown as "could not load", never as "no teachers"
-            candidateRecords = shikRes.data || [];
-            allShikshaqData = candidateRecords;
-
-            // Exact-match pass: the server prefilter above is deliberately over-inclusive
-            // (plain substring ILIKE), so re-run the real predicate to restore exact
-            // token-boundary semantics before this reaches the UI or EmptyResults.
-            const matchingRecords = filterShikshaqRecords(candidateRecords, effectiveFilters);
-            lastQueryRef.current = { shikshaqRecords: candidateRecords, effectiveFilters };
-
-            let matchingSlugs = matchingRecords.map((r: any) => r.Slug).filter(Boolean);
-            if (candidateRecords.some((r: any) => 'is_paused' in r)) {
-              const pausedSlugs = new Set(candidateRecords.filter((r: any) => r.is_paused).map((r: any) => r.Slug));
-              matchingSlugs = matchingSlugs.filter((slug) => !pausedSlugs.has(slug));
-            }
-
-            if (matchingSlugs.length > 0) {
-              const chunkSize = 200;
-              const chunks: string[][] = [];
-              for (let i = 0; i < matchingSlugs.length; i += chunkSize) chunks.push(matchingSlugs.slice(i, i + chunkSize));
-              const results = await Promise.all(
-                chunks.map((chunk) => supabase.from('teachers_list').select(BROWSE_COLUMNS).in('slug', chunk))
-              );
-              if (isStale()) return;
-              const failedChunk = results.find((r) => r.error);
-              if (failedChunk?.error) throw failedChunk.error;
-              teachersData = results.flatMap((r) => r.data || []);
-            }
-
-            truncated = candidateRecords.length >= SHIKSHAQ_PREFILTER_LIMIT;
-            prefilterCache.set(req.key, { candidateRecords, teachersData, truncated });
-          }
+          // ---- Server-side filtered path ---- (loadFiltered, above the component)
+          const found = await loadFiltered(req.key, effectiveFilters);
+          if (isStale()) return;
+          allShikshaqData = found.candidateRecords;
+          teachersData = found.teachersData;
+          truncated = found.truncated;
+          lastQueryRef.current = { shikshaqRecords: found.candidateRecords, effectiveFilters };
           filteredTeachers = teachersData;
         } else {
           // ---- Full-fetch path (name search, or the unfiltered default view) ----

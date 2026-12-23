@@ -85,6 +85,27 @@ describe('firstPageReady', () => {
     expect(replaceState).toHaveBeenCalledWith(null, '', '/maths-tuition-teachers-in-kolkata?filter_subjects=Maths#list');
   });
 
+  it("sends the page's own first questions, with the address it will really have", async () => {
+    const firstReads = vi.fn();
+    replaceState.mockImplementation((_s: unknown, _t: string, url: string) => at('/icse-tuition-teachers-in-kolkata', url.slice(url.indexOf('?'))));
+    preloadPage.mockResolvedValue({ firstAddress: (p: string) => `${p}?filter_boards=ICSE`, firstReads });
+    at('/icse-tuition-teachers-in-kolkata');
+    await firstPageReady('/icse-tuition-teachers-in-kolkata');
+    expect(firstReads).toHaveBeenCalledWith('?filter_boards=ICSE');
+  });
+
+  it('lets those questions leave before the drawing starts and keeps the phone busy', async () => {
+    vi.useFakeTimers();
+    const done = vi.fn();
+    preloadPage.mockResolvedValue({ firstReads: vi.fn() });
+    at('/');
+    void firstPageReady('/').then(done);
+    await vi.advanceTimersByTimeAsync(20);
+    expect(done).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(40);
+    expect(done).toHaveBeenCalled();
+  });
+
   it('gives up waiting: a slow file or a slow answer never keeps the app away', async () => {
     vi.useFakeTimers();
     preloadPage.mockReturnValue(never);

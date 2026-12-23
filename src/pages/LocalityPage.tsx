@@ -1,6 +1,8 @@
 import { useRef } from 'react';
 import { useLocation, Navigate } from 'react-router-dom';
 import Browse from './Browse';
+// eslint-disable-next-line react-refresh/only-export-components
+export { firstReads } from './Browse';
 import { SUBJECT_PATH_TO_FILTER } from '@/utils/subjectMapping';
 import { SUBJECT_META } from '@/content/subject-meta';
 import { LOCALITY_PAGES } from '@/content/locality-pages.generated';
