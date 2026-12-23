@@ -34,5 +34,5 @@ const draw = () => {
   createRoot(rootElement).render(<App />);
 };
 // No ready-made page on screen (a staff page, a dev server): draw at once, there is nothing to keep showing.
-if (document.getElementById(PRERENDER_ID)) void firstPageReady(window.location.pathname).then(draw);
+if (document.getElementById(PRERENDER_ID)) void firstPageReady(window.location.pathname).then(draw, draw);
 else draw();

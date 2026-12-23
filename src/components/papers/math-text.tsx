@@ -195,14 +195,18 @@ export type EmphNode =
      - bold's content allows `[\s\S]` (including a lone inner `*`) so
        "**bold with *nested italic* inside**" recurses correctly; italic's
        content excludes `*` and `\n` so it can't accidentally swallow past a
-       later bold run. */
+       later bold run.
+   Group 1 is the character in front of the opening delimiter (nothing at the
+   start of the text), group 2 the content. It is captured rather than looked
+   back at because a "look behind" pattern stops this whole file from loading
+   on iPhones before iOS 16.4, and every paper with it. */
 const EMPHASIS_PATTERNS: Array<{ tag: EmphTag; regex: RegExp }> = [
-  { tag: 's', regex: /~~(?!\s)([^~\n]+?)(?<!\s)~~/ },
-  { tag: 'strong', regex: /(?<!\*)\*\*(?!\s)([\s\S]+?)(?<!\s)\*\*(?!\*)/ },
-  { tag: 'em', regex: /(?<!\*)\*(?!\*|\s)([^*\n]+?)(?<!\s)\*(?!\*)/ },
-  { tag: 'u', regex: /<u>([\s\S]*?)<\/u>/i },
-  { tag: 'sub', regex: /<sub>([\s\S]*?)<\/sub>/i },
-  { tag: 'sup', regex: /<sup>([\s\S]*?)<\/sup>/i },
+  { tag: 's', regex: /()~~(?!\s)([^~\n]*?[^~\s])~~/ },
+  { tag: 'strong', regex: /(^|[^*])\*\*(?!\s)([\s\S]*?\S)\*\*(?!\*)/ },
+  { tag: 'em', regex: /(^|[^*])\*(?!\*|\s)([^*\n]*?[^*\s])\*(?!\*)/ },
+  { tag: 'u', regex: /()<u>([\s\S]*?)<\/u>/i },
+  { tag: 'sub', regex: /()<sub>([\s\S]*?)<\/sub>/i },
+  { tag: 'sup', regex: /()<sup>([\s\S]*?)<\/sup>/i },
 ];
 
 /** Recursive-descent parse of the emphasis constructs above. Picks the
@@ -218,8 +222,8 @@ export function parseEmphasis(text: string): EmphNode[] {
 
   for (const { tag, regex } of EMPHASIS_PATTERNS) {
     const m = text.match(regex);
-    if (m && m.index !== undefined && m.index < bestIndex) {
-      bestIndex = m.index;
+    if (m && m.index !== undefined && m.index + m[1].length < bestIndex) {
+      bestIndex = m.index + m[1].length;
       bestMatch = m;
       bestTag = tag;
     }
@@ -230,11 +234,11 @@ export function parseEmphasis(text: string): EmphNode[] {
   }
 
   const nodes: EmphNode[] = [];
-  const before = text.slice(0, bestMatch.index);
+  const before = text.slice(0, bestIndex);
   // `before` cannot itself contain an earlier match of any pattern (that
   // would have been chosen instead), so it is always plain text.
   if (before) nodes.push({ kind: 'text', value: before });
-  nodes.push({ kind: 'tag', tag: bestTag, children: parseEmphasis(bestMatch[1] ?? '') });
+  nodes.push({ kind: 'tag', tag: bestTag, children: parseEmphasis(bestMatch[2] ?? '') });
   const after = text.slice(bestMatch.index + bestMatch[0].length);
   nodes.push(...parseEmphasis(after));
   return nodes;

@@ -317,10 +317,13 @@ function fuzzyVocabMatch(word: string, vocab: Iterable<string>): string | null {
  * middle of "mathematics" and leave "ematics" behind, which then gets fuzzy
  * matched against teacher names. Escaped too, since these terms come from the
  * subjects table and may contain regex characters.
+ *
+ * The character in front is captured and put back rather than looked back at:
+ * iPhones before iOS 16.4 cannot read a "look behind" pattern.
  */
 function stripTerm(text: string, term: string): string {
   if (!term) return text;
-  return text.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegex(term)}(?![\\p{L}\\p{N}])`, 'giu'), ' ');
+  return text.replace(new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRegex(term)}(?![\\p{L}\\p{N}])`, 'giu'), '$1 ');
 }
 
 export function extractFiltersFromQuery(query: string, subjects?: { name: string; slug: string }[]): Partial<FilterState> {

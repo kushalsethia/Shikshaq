@@ -119,6 +119,13 @@ describe('firstPageReady', () => {
     expect(done).toHaveBeenCalled();
   });
 
+  it('an address that cannot be read still gets its page', async () => {
+    at('/past-papers/%');
+    await expect(firstPageReady('/past-papers/%')).resolves.toBeUndefined();
+    expect(preloadPage).toHaveBeenCalledWith('BankPaper');
+    expect(loadPaper).not.toHaveBeenCalled();
+  });
+
   it('a failure is not its business: the page shows it and offers the Retry', async () => {
     preloadPage.mockRejectedValue(new Error('offline'));
     loadPaper.mockRejectedValue(new Error('offline'));

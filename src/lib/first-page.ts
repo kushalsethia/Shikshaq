@@ -37,9 +37,19 @@ async function askForPaper(id: string): Promise<void> {
   if (row && !row.needsReview && !maybeSignedIn()) await loadPaperQuestions(id, false);
 }
 
+/** The teacher or paper an address names. Null for an address that cannot be read (a lone % sign): the page says so. */
+function lastPart(path: string): string | null {
+  try {
+    return decodeURIComponent(path.slice(path.lastIndexOf('/') + 1));
+  } catch {
+    return null;
+  }
+}
+
 /** Starts the reads the page opens with. Returns the ones worth holding the first draw for. */
 function askEarly(page: string, path: string): Promise<unknown> | null {
-  const last = decodeURIComponent(path.slice(path.lastIndexOf('/') + 1));
+  const last = lastPart(path);
+  if (last === null) return null;
   if (page === 'TeacherProfile') return queryClient.prefetchQuery(teacherProfileQuery(last));
   if (page === 'BankPaper') return askForPaper(last);
   // These draw themselves while their lists arrive, so nothing waits for them.

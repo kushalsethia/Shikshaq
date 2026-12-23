@@ -123,7 +123,7 @@ export default defineConfig(({ mode }) => {
          security override intact and touches nothing outside dev: this target
          governs prebundled dependencies only, and those only ever run in the
          browser of whoever is running the dev server. `build.target` is
-         'es2015' and is set separately below, so what ships is unchanged. */
+         'es2018' and is set separately below, so what ships is unchanged. */
       target: 'es2020',
     },
   },
@@ -134,9 +134,10 @@ export default defineConfig(({ mode }) => {
   },
   build: {
     // Optimize for mobile devices
-    // es2015 shut nobody out less than this does: the built files are modules loaded with import(), and every browser
-    // that can load those (Chrome 63, Safari 11.1, Firefox 67) reads es2018 as it is. Lowering further only made the
-    // files longer and slower to run on the old phones it was meant for.
+    // es2015 let nobody in that this shuts out: the built files are modules loaded with import(), and a browser that can
+    // load those (Chrome 63, Safari 11.1, Firefox 67) reads es2018 as it is. Lowering further only made the files longer
+    // and slower to run on the old phones it was meant for. The one exception is a "look behind" pattern, (?<= or (?<!,
+    // which Safari reads from 16.4 on: keep them out of the public pages (components/papers/emphasis-same.test.ts).
     target: 'es2018',
     minify: 'esbuild', // Faster than terser
     cssMinify: true,
