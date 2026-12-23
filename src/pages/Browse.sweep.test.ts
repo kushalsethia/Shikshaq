@@ -23,6 +23,11 @@ describe('Browse teacher fetch', () => {
     expect(browse).toContain('const requestKey = `${req.key}|${retryToken}`;');
   });
 
+  it('asks for its first list at once, and only waits for quick taps after that', () => {
+    expect(browse).toContain('const debounceMs = firstListRef.current ? 0 : req.searchQuery ? 300 : 250;');
+    expect(browse).toMatch(/setTimeout\(\(\) => \{\s+firstListRef\.current = false;\s+fetchTeachers\(\);/);
+  });
+
   it('a filter added and taken away again leaves nothing "still loading" behind', () => {
     // 24 Dec 2026: the shortcut for "this list is already here" left the abandoned request marked as running, so the page
     // stayed dimmed and picking the same filter again fetched nothing.
@@ -38,8 +43,9 @@ describe('Browse teacher fetch', () => {
   });
 
   it('a name search reads the kept full list, and every kept list is short-lived', () => {
-    expect(browse).toContain('const cachedTeachers = getCache<{ rows: any[]; truncated: boolean }>(listCacheKey);');
-    expect(browse).toContain('setCache(listCacheKey, { rows: teachersData, truncated }, BROWSE_CACHE_MS);');
+    // The list itself, kept five minutes and shared: lib/browse-list.test.ts.
+    expect(browse).toContain('const list = await loadBrowseList();');
+    expect(browse).toContain('forgetBrowseList();');
     expect(browse).not.toContain('CACHE_TTL.TEACHERS_LIST');
     expect(browse).toContain('prefilterCache.get(req.key)');
   });

@@ -32,9 +32,10 @@ import { extractNameFromQuery } from '@/utils/searchKeywordExtractor';
 import { searchByName, searchByNameWithScores } from '@/utils/searchByName';
 import { filterShikshaqRecords } from '@/lib/teacher-facet-match';
 import { firstMatchingToken, tokenizeFacetField, subjectFilterSynonyms } from '@/lib/teacher-badge-match';
-import { getCache, setCache, CACHE_TTL, getTeachersListCacheKey, getShikshaqmineChunkCacheKey, removeCache } from '@/utils/cache';
+import { BROWSE_COLUMNS, forgetBrowseList, loadBrowseList } from '@/lib/browse-list';
+import { getCache, setCache, CACHE_TTL, getShikshaqmineChunkCacheKey } from '@/utils/cache';
 import { getSubjectPalette } from '@/lib/subject-palette';
-import { deriveExperienceYears, pageAllTeachers, fetchShikshaqmineChunked } from '@/lib/teachers';
+import { deriveExperienceYears, fetchShikshaqmineChunked } from '@/lib/teachers';
 import { PaperSheetCard, type PaperSheetCardPaper } from '@/components/papers/paper-sheet-card';
 import { loadPaperIndex, hasYear } from '@/lib/question-bank';
 import { bankClassMatches } from '@/utils/romanNumerals';
@@ -192,8 +193,6 @@ function loadRelaxPool(): Promise<any[]> {
    combination returned (in memory). Five minutes, not the thirty the shared
    cache defaults to: a teacher added, paused or edited shows up quickly. */
 const BROWSE_CACHE_MS = 5 * 60 * 1000;
-const TEACHER_PAGE_SIZE = 500;
-const MAX_TEACHER_PAGES = 6; // safety cap: up to 3000 teachers fetched per query
 
 /** What a filter combination returned: the candidate rows and the teachers behind them. */
 interface PrefilterHit {
@@ -462,11 +461,13 @@ export default function Browse({ manageSeo = true, pageContext, seo, locality }:
   const loadingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   // Ref to debounce filter-driven refetches
   const fetchDebounceRef = useRef<NodeJS.Timeout | null>(null);
+  /** True until this page has asked for its first list. */
+  const firstListRef = useRef(true);
   // Monotonically increasing id guarding against out-of-order fetch responses: typing quickly
   // can fire overlapping requests, and without this the LAST TO RESOLVE (not the last issued)
   // would win and overwrite newer results with a stale response.
   const fetchIdRef = useRef(0);
-  // Whether the base teachers_list fetch hit the pagination safety cap (see MAX_TEACHER_PAGES
+  // Whether the base teachers_list fetch hit the pagination safety cap (see MAX_PAGES in lib/browse-list.ts
   // below) and some teachers are therefore not represented in this result set.
   const [resultsTruncated, setResultsTruncated] = useState(false);
   // True when some teachers' details did not load (their rows are missing from the answer).
@@ -949,9 +950,6 @@ export default function Browse({ manageSeo = true, pageContext, seo, locality }:
       }
 
       try {
-        /* No `bio`: it was most of every response and nothing on this page or on the cards shows it. */
-        const selectCols = 'id, name, slug, image_url, location, is_featured, subjects(name, slug)';
-
         /* What the person picked and what the typed words say, together (lib/browse-filters.ts): per
            group, a pick stands, otherwise the text's. Picks used to be thrown away whenever there was
            any text. */
@@ -970,7 +968,6 @@ export default function Browse({ manageSeo = true, pageContext, seo, locality }:
         // Structural filters WITHOUT a name search are the common case (every "Apply filter"
         // click) and get the server-side-prefiltered path below.
 
-        const limit = TEACHER_PAGE_SIZE * MAX_TEACHER_PAGES;
         let truncated = false;
         let teachersData: any[] = [];
         let allShikshaqData: any[] | null = null;
@@ -1033,7 +1030,7 @@ export default function Browse({ manageSeo = true, pageContext, seo, locality }:
               const chunks: string[][] = [];
               for (let i = 0; i < matchingSlugs.length; i += chunkSize) chunks.push(matchingSlugs.slice(i, i + chunkSize));
               const results = await Promise.all(
-                chunks.map((chunk) => supabase.from('teachers_list').select(selectCols).in('slug', chunk))
+                chunks.map((chunk) => supabase.from('teachers_list').select(BROWSE_COLUMNS).in('slug', chunk))
               );
               if (isStale()) return;
               const failedChunk = results.find((r) => r.error);
@@ -1050,38 +1047,10 @@ export default function Browse({ manageSeo = true, pageContext, seo, locality }:
           /* The full teacher list is the same rows whatever the search or filters are (they are
              applied to it afterwards), so a name search reads the kept list too instead of
              downloading every teacher again after each pause in typing. */
-          const listCacheKey = getTeachersListCacheKey(limit);
-          const cachedTeachers = getCache<{ rows: any[]; truncated: boolean }>(listCacheKey);
-
-          if (cachedTeachers) {
-            teachersData = cachedTeachers.rows;
-            truncated = cachedTeachers.truncated;
-          } else {
-            /* Paging mechanics now live in lib/teachers.ts. Only the "how
-               many rows, in what order, up to what cap" part moved; nothing
-               about filters went with it. */
-            const paged = await pageAllTeachers({
-              selectCols,
-              pageSize: TEACHER_PAGE_SIZE,
-              maxPages: MAX_TEACHER_PAGES,
-              isStale,
-            });
-
-            if (isStale()) return;
-
-            if (paged.failed) {
-              setFetchError(true); // or a dropped connection reads as "no teachers match"
-              setTeachers([]);
-              if (loadingTimeoutRef.current) clearTimeout(loadingTimeoutRef.current);
-              setLoading(false);
-              return;
-            }
-
-            truncated = paged.truncated;
-            teachersData = paged.rows;
-
-            setCache(listCacheKey, { rows: teachersData, truncated }, BROWSE_CACHE_MS);
-          }
+          const list = await loadBrowseList();
+          if (isStale()) return;
+          teachersData = list.rows;
+          truncated = list.truncated;
 
           if (teachersData.length > 0) {
             /* Chunking mechanics and the is_paused fallback now live in
@@ -1141,7 +1110,7 @@ export default function Browse({ manageSeo = true, pageContext, seo, locality }:
             lastQueryRef.current = { shikshaqRecords: recordsToFilter, effectiveFilters };
             // Was matchingSlugs.includes(t.slug) inside this filter -- an O(n) array
             // scan run once per teacher, so up to ~3000 teachers x ~3000 matching
-            // slugs (both capped at MAX_TEACHER_PAGES*TEACHER_PAGE_SIZE /
+            // slugs (both capped at MAX_PAGES*PAGE_SIZE in lib/browse-list.ts /
             // SHIKSHAQ_PREFILTER_LIMIT) was up to ~9M string comparisons on every
             // filtered fetch on this, the full-fetch (name-search) path. A Set
             // lookup is O(1) per teacher instead.
@@ -1267,8 +1236,10 @@ export default function Browse({ manageSeo = true, pageContext, seo, locality }:
     // made typing a name feel slow (a network round trip and a re-render
     // per character, sometimes arriving out of order). Debounced like every
     // other filter now, letting keystrokes coalesce into one request.
-    const debounceMs = req.searchQuery ? 300 : 250;
+    // The first list of the page has nothing to wait for: nobody has typed or tapped yet.
+    const debounceMs = firstListRef.current ? 0 : req.searchQuery ? 300 : 250;
     fetchDebounceRef.current = setTimeout(() => {
+      firstListRef.current = false;
       fetchTeachers();
     }, debounceMs);
 
@@ -1302,7 +1273,7 @@ export default function Browse({ manageSeo = true, pageContext, seo, locality }:
      minutes of kept ones. The subject list is asked again too when that is what failed. */
   const handleRetry = () => {
     prefilterCache.clear();
-    removeCache(getTeachersListCacheKey(TEACHER_PAGE_SIZE * MAX_TEACHER_PAGES));
+    forgetBrowseList();
     setFetchError(false);
     if (subjectsFailed) setSubjectsRetry((n) => n + 1);
     setRetryToken((t) => t + 1);

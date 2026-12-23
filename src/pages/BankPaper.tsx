@@ -43,7 +43,7 @@ import {
 } from '@/components/papers/printed-paper';
 
 import {
-  loadPaper, loadPaperQuestions, loadPaperVisibleCount, hasYear, paperTitle,
+  loadPaper, loadPaperQuestions, loadPaperVisibleCount, peekPaper, peekPaperQuestions, hasYear, paperTitle,
   type BankPaper as BankPaperMeta, type BankQuestion,
 } from '@/lib/question-bank';
 
@@ -408,9 +408,24 @@ const FIGURE_SIZES_WAIT_MS = 400;
 /** The longest the sign-in box waits for the count of questions a reader can see. */
 const COUNT_WAIT_MS = 2500;
 
+/** Questions that can be drawn this instant: already here, and none with a picture whose size is still to come. */
+function questionsNow(id: string | undefined, signedIn: boolean): BankQuestion[] | null {
+  const rows = id ? peekPaperQuestions(id, signedIn) : undefined;
+  return rows && !rows.some((r) => r.f) ? rows : null;
+}
+
+/** What is already known about a paper (lib/first-page.ts asks before the page is drawn). Until the session is known
+ *  only the free questions count: everybody may see those. */
+function paperNow(id: string | undefined): { row: BankPaperMeta | null; questions: BankQuestion[]; loading: boolean } {
+  const row = (id ? peekPaper(id) : undefined) ?? null;
+  const questions = row && !row.needsReview ? questionsNow(id, false) : null;
+  return { row, questions: questions ?? [], loading: !(row?.needsReview || questions) };
+}
+
 export default function BankPaper() {
   const { id } = useParams<{ id: string }>();
-  const [row, setRow] = useState<BankPaperMeta | null>(null);
+  const [atStart] = useState(() => paperNow(id));
+  const [row, setRow] = useState<BankPaperMeta | null>(atStart.row);
   /* How many of its questions a reader can see. `n` is null when that could not be read. Kept beside the row, not
      written into it, so a Retry that reads the row again does not put the higher raw count back. */
   const [seen, setSeen] = useState<{ id: string; n: number | null } | null>(null);
@@ -418,8 +433,8 @@ export default function BankPaper() {
     () => (row && seen?.id === row.id && seen.n !== null && seen.n !== row.questionCount ? { ...row, questionCount: seen.n } : row),
     [row, seen],
   );
-  const [questions, setQuestions] = useState<BankQuestion[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [questions, setQuestions] = useState<BankQuestion[]>(atStart.questions);
+  const [loading, setLoading] = useState(atStart.loading);
   const [failed, setFailed] = useState(false);
   const [retryTick, setRetryTick] = useState(0);
   const [chapter, setChapter] = useState('');
@@ -467,11 +482,12 @@ export default function BankPaper() {
      content nobody is meant to see yet. */
   useEffect(() => {
     let cancelled = false;
-    setRow(null);
-    setQuestions([]);
+    const now = paperNow(id);
+    setRow(now.row);
+    setQuestions(now.questions);
     setFigureDims(null);
     setFailed(false);
-    setLoading(true);
+    setLoading(now.loading);
     if (!id) { setLoading(false); return; }
     loadPaper(id)
       .then((meta) => {
@@ -500,8 +516,9 @@ export default function BankPaper() {
   useEffect(() => {
     if (!id || authLoading || !paperOpen || paperId !== id) return;
     let cancelled = false;
-    setQuestions([]);
-    setLoading(true);
+    const now = questionsNow(id, signedIn);
+    setQuestions(now ?? []);
+    setLoading(!now);
     loadPaperQuestions(id, signedIn)
       .then(async (rows) => {
         if (cancelled) return;

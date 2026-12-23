@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { pageForRoute, routeChunkTags, type Manifest } from '../../scripts/route-chunks';
+import { pageForRoute } from './page-for-route';
+import { routeChunkTags, type Manifest } from '../../scripts/route-chunks';
 
 /* Each prerendered page names the code its route needs (scripts/route-chunks.ts). A wrong name costs a visitor a
    download they do not need, so the table is held against App.tsx here. */
