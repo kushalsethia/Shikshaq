@@ -83,9 +83,11 @@ const katexCache = new Map<string, string>();
    10px), so a bare scrolling box put a grey scrollbar under "x_1" on Windows and
    cut the foot off an integral. The padding makes room for that and the same
    margin taken back keeps every line exactly as tall and as wide as without it.
+   The width limit allows for that margin too: in an answer option, which is only
+   as wide as its formula, a plain 100% was always 0.8em too little.
    Measured on 1,935 formulas: no bar unless the formula really is too wide. */
 const MATH_BOX =
-  'inline-block max-w-full overflow-x-auto overflow-y-hidden align-middle py-[0.35em] -my-[0.35em] pr-[0.8em] -mr-[0.8em]';
+  'inline-block max-w-[calc(100%_+_0.8em)] overflow-x-auto overflow-y-hidden align-middle py-[0.35em] -my-[0.35em] pr-[0.8em] -mr-[0.8em]';
 
 /* mhchem (`\ce{...}`) is a KaTeX contrib module, not part of core KaTeX, and
    is only needed the moment a Chemistry paper uses it (zero live rows do,
