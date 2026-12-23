@@ -920,10 +920,11 @@ export default function BankPaper() {
       <main id="main-content" className={`flex-1 ${CONTAINER} pb-14 pt-4`}>
         {/* The way to a teacher, near the top: until now it sat after the
             whole paper. The slot is held open while the paper loads and the
-            link fills it, so nothing below moves when it appears. */}
-        {(loading || (paper && !paper.needsReview)) && (
+            link fills it, so nothing below moves when it appears. A paper
+            that is not open yet gets it too: its reader still needs a teacher. */}
+        {(loading || paper) && (
           <div className="mb-3 min-h-11">
-            {paper && !paper.needsReview && (
+            {paper && (
               <PaperTutorLink to={teacherPath} subject={displaySubject} />
             )}
           </div>
