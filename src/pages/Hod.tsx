@@ -86,6 +86,9 @@ export interface HodTabDef {
   Component: (props: HodTabProps) => ReactNode;
 }
 
+/** The width an arrow button covers at each end of the tab row: 44 px, its 4 px gap and a little air. */
+const TAB_ARROW_SPACE = 52;
+
 export const TABS: HodTabDef[] = [
   { key: 'needs-you', label: 'Needs you', hint: 'Questions only you can settle: pass, fix, send back to students or set aside.', Component: NeedsYouTab },
   { key: 'send-to-ai', label: 'Send to AI', hint: 'Questions waiting for the AI to read them again, with the reason a student or an HOD gave.', Component: SendToAiTab },
@@ -211,7 +214,8 @@ export function HodPage({
 
   // On a narrow screen the tabs scroll as one row. If the selected tab is cut off, bring it
   // into view (horizontally only, so the page does not jump). It re-runs when the badge
-  // counts arrive, because they widen the row. A tab already in view is left where it is.
+  // counts arrive, because they widen the row. A tab already in view is left where it is. The arrow buttons sit on
+  // top of the row's ends, so a tab under one counts as cut off.
   const tabRowRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const row = tabRowRef.current;
@@ -222,7 +226,9 @@ export function HodPage({
     const view = row.clientWidth;
     // A row that is not laid out yet (a pop-up holds the page, or it is hidden) is narrower than one tab: leave it be.
     if (view <= el.offsetWidth) return;
-    if (left >= row.scrollLeft && right <= row.scrollLeft + view) return;
+    const underLeft = row.scrollLeft > 2 ? TAB_ARROW_SPACE : 0;
+    const underRight = row.scrollLeft + view < row.scrollWidth - 2 ? TAB_ARROW_SPACE : 0;
+    if (left >= row.scrollLeft + underLeft && right <= row.scrollLeft + view - underRight) return;
     const target = left - (view - el.offsetWidth) / 2;
     row.scrollTo({ left: Math.max(0, Math.min(target, row.scrollWidth - view)), behavior: 'auto' });
   }, [active.key, allowed, countsQ.data, requestsWaiting, freePapers, aiWaiting]);

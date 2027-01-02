@@ -783,6 +783,17 @@ begin
           from games.question_bank b);
 end $$;
 
+-- The same bank a part at a time (30 December 2026): at 37,570 questions the whole of it took 20 seconds, over the 15 the
+-- database allows, so it never arrived. The site asks for the next part after the last question it was given.
+create function games.bank_page(p_after text, p_take int) returns jsonb language plpgsql stable security definer set search_path = ''
+as $$
+begin
+  if games.team_role() is null then raise exception 'Only people on the games team can see this.'; end if;
+  return (select coalesce(jsonb_agg(to_jsonb(b) order by b.question_id), '[]')
+          from (select * from games.question_bank q where q.question_id > coalesce(p_after, '')
+                order by q.question_id limit least(greatest(coalesce(p_take, 1), 1), 5000)) b);
+end $$;
+
 -- ---------------------------------------------------------------- the list, for admins (the Chapters page)
 
 -- Admins keep the list on the site, one board, class and subject at a time: add chapters and topics, rename them (their
@@ -1638,7 +1649,7 @@ end $$;
 -- Functions are callable by everyone unless taken away (Postgres' own rule for a new schema): take every one away,
 -- then give the ones the site calls to signed-in people only. Each checks the team list itself.
 revoke execute on all functions in schema games from public, anon, authenticated;
-grant execute on function games.my_role(), games.catalog(), games.submit_batch(jsonb),
+grant execute on function games.my_role(), games.catalog(), games.bank_page(text, int), games.submit_batch(jsonb),
   games.bank(), games.my_waiting(), games.my_decided(text, timestamptz, text, int),
   games.hod_set_status(text[], text, text), games.admin_people(), games.admin_set_role(text, text), games.admin_remove(text),
   games.admin_list(), games.admin_save_chapters(jsonb), games.admin_topic_questions(text, int),
@@ -2277,7 +2288,7 @@ begin
     and p.proname not in ('my_role', 'catalog', 'submit_batch', 'bank', 'my_waiting', 'my_decided', 'hod_set_status', 'admin_people', 'admin_set_role', 'admin_remove',
                           'admin_list', 'admin_save_chapters', 'admin_topic_questions', 'claim_batches', 'claim_stats', 'claims_keepalive', 'release_claims', 'release_batch', 'edit_question', 'team_activity',
                           'target', 'set_target', 'clear_target', 'my_checked', 'all_rejected', 'waiting_questions', 'leaderboard',
-                          'set_day_limit', 'set_member_target', 'reset_member');
+                          'set_day_limit', 'set_member_target', 'reset_member', 'bank_page');
   if bad is not null then raise exception 'Stopped: signed-in people could call %. Nothing was kept.', bad; end if;
   select string_agg(c.oid::regclass::text, ', ') into bad from pg_class c
   where c.relnamespace = 'games'::regnamespace and c.relkind = 'r'

@@ -185,7 +185,7 @@ describe('E8: Uploads', () => {
 describe('E9: only Pass is orange in Needs you', () => {
   it('Send back to students is a quiet button', () => {
     const src = read('src/components/hod/NeedsYouTab.tsx');
-    expect(src).toMatch(/<button type="button" className=\{quietButton\} disabled=\{busy\} onClick=\{\(\) => setPanel\('back'\)\}>\s+Send back to students/);
+    expect(src).toMatch(/<button type="button" className=\{quietButton\} disabled=\{busy\} onClick=\{\(\) => setPanel\('back'\)\} data-opens="back">\s+Send back to students/);
   });
 });
 

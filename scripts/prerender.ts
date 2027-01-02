@@ -315,7 +315,7 @@ function paperRoutes(papers: BankPaper[], template: string): number {
       year ? `<dt>Year</dt><dd>${esc(year)}</dd>` : '',
       examLabel(p.exam) ? `<dt>Exam</dt><dd>${esc(examLabel(p.exam))}</dd>` : '',
       `<dt>Questions</dt><dd>${esc(p.question_count)}</dd>`,
-      Number(p.marks) > 0 ? `<dt>Total marks</dt><dd>${esc(p.marks)}</dd>` : '',
+      Number(p.marks) > 0 ? `<dt>Marks across all questions</dt><dd>${esc(p.marks)}</dd>` : '',
       `</dl>`,
       slug ? `<p><a href="/school/${esc(slug)}">All ${esc(displayName)} question papers</a></p>` : '',
       siblings.length ? `<h2>More from this school</h2>${links(siblings)}` : '',
@@ -765,7 +765,7 @@ function localityRoutes(template: string, teachers: LocalityTeacher[]): number {
 
     const body = [
       `<h1>${esc(heading)}</h1>`,
-      `<p>${esc(countNoun(entry.count, `verified ${meta.label} teacher`))} in ${esc(entry.area)} on Shikshaq.</p>`,
+      `<p>${esc(countNoun(entry.count, `${meta.label} teacher`))} in ${esc(entry.area)} on Shikshaq.</p>`,
       facts.boards.length
         ? `<p>Boards they teach: ${esc(facts.boards.map((b) => `${b.board} (${b.count})`).join(', '))}.</p>`
         : '',
@@ -891,7 +891,7 @@ function siteRoutes(
     schemas: [],
     body: [
       '<h1>Find a home tutor in Kolkata</h1>',
-      `<p>Shikshaq lists ${esc(teachers.length)} verified tuition teachers across Kolkata. `
+      `<p>Shikshaq lists ${esc(teachers.length)} tuition teachers across Kolkata. `
         + 'Filter by subject, class, board and area, then message the teacher directly on WhatsApp. It is free.</p>',
       `<h2>Tuition teachers by subject</h2>${links(subjectLinks)}`,
       `<h2>Tuition teachers by board</h2>${links(BOARD_LINKS)}`,
@@ -959,7 +959,7 @@ function siteRoutes(
     ],
     body: [
       '<h1>Tuition teachers in Kolkata</h1>',
-      `<p>${esc(teachers.length)} verified tuition teachers. Filter by subject, class, board, area, mode of teaching and fees.</p>`,
+      `<p>${esc(teachers.length)} tuition teachers. Filter by subject, class, board, area, mode of teaching and fees.</p>`,
       `<h2>By subject</h2>${links(subjectLinks)}`,
       `<h2>By board</h2>${links(BOARD_LINKS)}`,
       `<h2>All teachers</h2>${links(teachers.map((t) => ({ href: `/tuition-teachers/${t.slug}`, label: t.name })))}`,

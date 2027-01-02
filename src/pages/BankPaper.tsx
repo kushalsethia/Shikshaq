@@ -781,7 +781,7 @@ export default function BankPaper() {
   const facts = paper
     ? [
         countNoun(paper.questionCount, 'question'),
-        paper.marks > 0 ? `${paper.marks} marks` : null,
+        paper.marks > 0 ? `${paper.marks} marks across all questions` : null,
         chapters.length > 0 ? countNoun(chapters.length, 'chapter') : null,
         paper.exam,
         hasYear(paper.year) ? paper.year : null,
@@ -1004,7 +1004,7 @@ export default function BankPaper() {
           )}
 
           {/* The top of the printed paper: school, exam and year, class and
-              subject, then time allowed and maximum marks, then the general
+              subject, then time allowed and the marks, then the general
               instructions. Each is drawn only when the paper recorded it
               (D66), so a fact is never invented to fill a line. */}
           {paper && !paper.needsReview && (

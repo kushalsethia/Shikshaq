@@ -133,9 +133,10 @@ export default function Contact() {
               statement={statement}
               align="left"
               statementClassName="text-[36px] leading-[1.05] tracking-[-0.05em]"
-              className="mt-5"
+              // Side by side the two tags are wider than the smallest phones, so there they sit one above the other.
+              className="mt-5 [@media(max-width:359px)]:pb-[92px]"
               pills={[
-                { label: 'a real person replies', anchor: 'bottom-left', tone: 'brand', tilt: -9, dot: false },
+                { label: 'a real person replies', anchor: 'bottom-left', tone: 'brand', tilt: -9, dot: false, className: '[@media(max-width:359px)]:mb-11' },
                 { label: 'same day, usually', anchor: 'bottom-right', tone: 'bone', tilt: 7, dot: false },
               ]}
             />

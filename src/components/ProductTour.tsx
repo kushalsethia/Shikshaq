@@ -150,7 +150,7 @@ const STEPS: Step[] = [
         your board.
       </>
     ),
-    body: 'Filter by subject, class, board and your part of Kolkata. Every teacher here is verified.',
+    body: 'Filter by subject, class, board and your part of Kolkata. We read every application before a teacher is listed.',
     chipBg: 'bg-[#FCFAF7]',
     chipInk: 'text-[#1F1F1F]',
   },
@@ -315,7 +315,7 @@ export function ProductTour({ open, onOpenChange }: ProductTourProps) {
   const chips: string[] =
     step.key === 'teachers'
       ? c?.teachers
-        ? [`${c.teachers} verified teachers`, 'Free to contact']
+        ? [`${c.teachers} teachers`, 'Free to contact']
         : ['Free to contact']
       : step.key === 'papers'
         ? c?.papers

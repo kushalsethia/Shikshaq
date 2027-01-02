@@ -29,14 +29,14 @@ const HEADER = {
 };
 
 describe('PaperHeader reads like the top of a printed paper', () => {
-  it('shows school, exam and year, class line, time and maximum marks', () => {
+  it('shows school, exam and year, class line, time and marks', () => {
     const out = renderToStaticMarkup(<PaperHeader {...HEADER} />);
     expect(out).toContain('Sample Hill School');
     expect(out).toContain('Pre-board Examination 2023-24');
     expect(out).toContain('Class X');
     expect(out).toContain('Time allowed:');
     expect(out).toContain('2 hours 30 minutes');
-    expect(out).toContain('Maximum marks:');
+    expect(out).toContain('Marks across all questions:');
     expect(out).toContain('80');
     expect(out).toContain('General instructions');
     expect(out).toContain('font-paper');
@@ -47,7 +47,7 @@ describe('PaperHeader reads like the top of a printed paper', () => {
       <PaperHeader {...HEADER} source={null} time={null} marks={null} generalInstructions={null} />,
     );
     expect(out).not.toContain('Time allowed');
-    expect(out).not.toContain('Maximum marks');
+    expect(out).not.toContain('Marks across all questions');
     expect(out).not.toContain('General instructions');
     expect(out).not.toContain('not set');
   });

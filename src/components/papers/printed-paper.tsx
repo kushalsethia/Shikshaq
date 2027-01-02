@@ -3,7 +3,7 @@ import { MathText, OPTION_MATHS } from '@/components/papers/math-text';
 import { optionHasOwnLabel, partIndent, showIncompleteNote } from '@/lib/bank-paper-display';
 
 /* The public paper page, drawn the way the paper is printed: a centred header
-   (school, exam, class and subject, time allowed and maximum marks), the
+   (school, exam, class and subject, time allowed and the marks), the
    general instructions, centred section titles, and numbered questions with
    the number hanging in the left margin and the marks in brackets on the
    right, like the examiner's own sheet. The HOD publish preview
@@ -50,7 +50,8 @@ export function PaperHeader({
   sub: string;
   /** "2 hours 30 minutes", or null. */
   time: string | null;
-  /** Maximum marks, or null when the paper recorded none. */
+  /** The marks of every question added up, choices included, or null when there are none. This is not the printed
+   *  maximum: "attempt any four of seven" counts all seven here, so the label must not call it one. */
   marks: number | null;
   generalInstructions: string | null;
   incompleteNote: string | null;
@@ -77,8 +78,8 @@ export function PaperHeader({
               <span />
             )}
             {marks ? (
-              <p className="tabular-nums" data-testid="paper-max-marks">
-                <span className="font-bold">Maximum marks:</span> {marks}
+              <p className="tabular-nums" data-testid="paper-marks">
+                <span className="font-bold">Marks across all questions:</span> {marks}
               </p>
             ) : null}
           </div>

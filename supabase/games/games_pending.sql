@@ -1,4 +1,4 @@
--- Games: rejected questions for admins, merging with waiting questions, an earlier target start, the leaderboard, a daily batch limit, one member's own target and reset, counts since reset. Back up, paste all, Run: "games_pending: ok" means done; any error means nothing changed.
+-- Games: the question bank a part at a time (it had grown too big to load), rejected questions for admins, merging with waiting questions, an earlier target start, the leaderboard, a daily batch limit, one member's own target and reset, counts since reset. Back up, paste all, Run: "games_pending: ok" means done; any error means nothing changed.
 begin;
 set local lock_timeout = '5s';
 do $$ begin
@@ -287,15 +287,23 @@ begin
     where not t.moderator
   ), '[]');
 end $$;
-revoke execute on function games.today_batches(text), games.day_cap(text), games.all_rejected(), games.waiting_questions(text[]), games.leaderboard(), games.set_day_limit(int), games.set_member_target(text, int, int), games.reset_member(text) from public, anon, authenticated;
-grant execute on function games.all_rejected(), games.waiting_questions(text[]), games.leaderboard(), games.set_day_limit(int), games.set_member_target(text, int, int), games.reset_member(text) to authenticated;
+create or replace function games.bank_page(p_after text, p_take int) returns jsonb language plpgsql stable security definer set search_path = ''
+as $$
+begin
+  if games.team_role() is null then raise exception 'Only people on the games team can see this.'; end if;
+  return (select coalesce(jsonb_agg(to_jsonb(b) order by b.question_id), '[]')
+          from (select * from games.question_bank q where q.question_id > coalesce(p_after, '')
+                order by q.question_id limit least(greatest(coalesce(p_take, 1), 1), 5000)) b);
+end $$;
+revoke execute on function games.bank_page(text, int), games.today_batches(text), games.day_cap(text), games.all_rejected(), games.waiting_questions(text[]), games.leaderboard(), games.set_day_limit(int), games.set_member_target(text, int, int), games.reset_member(text) from public, anon, authenticated;
+grant execute on function games.bank_page(text, int), games.all_rejected(), games.waiting_questions(text[]), games.leaderboard(), games.set_day_limit(int), games.set_member_target(text, int, int), games.reset_member(text) to authenticated;
 do $$
 declare bad text;
 begin
   select string_agg(p.oid::regprocedure::text, ', ') into bad from pg_proc p where p.pronamespace = 'games'::regnamespace
     and (has_function_privilege('anon', p.oid, 'EXECUTE')
-      or has_function_privilege('authenticated', p.oid, 'EXECUTE') and p.proname not in ('my_role', 'catalog', 'submit_batch', 'bank', 'my_waiting', 'my_decided', 'hod_set_status', 'admin_people', 'admin_set_role', 'admin_remove', 'admin_list', 'admin_save_chapters', 'admin_topic_questions', 'claim_batches', 'claim_stats', 'claims_keepalive', 'release_claims', 'release_batch', 'edit_question', 'team_activity', 'target', 'set_target', 'clear_target', 'my_checked', 'all_rejected', 'waiting_questions', 'leaderboard', 'set_day_limit', 'set_member_target', 'reset_member')
-      or not has_function_privilege('authenticated', p.oid, 'EXECUTE') and p.proname in ('all_rejected', 'waiting_questions', 'leaderboard', 'set_day_limit', 'set_member_target', 'reset_member'));
+      or has_function_privilege('authenticated', p.oid, 'EXECUTE') and p.proname not in ('my_role', 'catalog', 'submit_batch', 'bank', 'my_waiting', 'my_decided', 'hod_set_status', 'admin_people', 'admin_set_role', 'admin_remove', 'admin_list', 'admin_save_chapters', 'admin_topic_questions', 'claim_batches', 'claim_stats', 'claims_keepalive', 'release_claims', 'release_batch', 'edit_question', 'team_activity', 'target', 'set_target', 'clear_target', 'my_checked', 'all_rejected', 'waiting_questions', 'leaderboard', 'set_day_limit', 'set_member_target', 'reset_member', 'bank_page')
+      or not has_function_privilege('authenticated', p.oid, 'EXECUTE') and p.proname in ('all_rejected', 'waiting_questions', 'leaderboard', 'set_day_limit', 'set_member_target', 'reset_member', 'bank_page'));
   if bad is not null then raise exception 'Stopped: the wrong people could (or could not) call %. Nothing was changed.', bad; end if;
   select string_agg(c.oid::regclass::text, ', ') into bad from pg_class c where c.relnamespace = 'games'::regnamespace and c.relkind = 'r'
     and (not c.relrowsecurity or has_table_privilege('anon', c.oid, 'SELECT, INSERT, UPDATE, DELETE') or has_table_privilege('authenticated', c.oid, 'SELECT, INSERT, UPDATE, DELETE'));

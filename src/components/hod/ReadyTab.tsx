@@ -8,6 +8,7 @@ import { PublishFlow } from '@/components/hod/PublishFlow';
 import { SendBackToChecking } from '@/components/hod/SendBackToChecking';
 import { CheckChips, RouteTrail } from '@/components/hod/RouteTrail';
 import { actionToneClass } from '@/lib/checker-button-styles';
+import { countNoun } from '@/lib/count-noun';
 import type { HodApi } from '@/lib/hod-api';
 import { loadGate } from '@/lib/verifier-papers';
 import { blockedReasons, checksSummary, leftOutText, matchesSearch, readySummaryText, unqueuedBannerListText, unqueuedBannerText, type HodReadyPaper, type TrailStage } from '@/lib/hod-publish';
@@ -35,7 +36,7 @@ function ReadyRow({ p, api, scope, stage }: { p: HodReadyPaper; api: HodApi; sco
             {[p.school, p.cls ? `Class ${p.cls}` : null, p.board, p.exam, p.year].filter(Boolean).join(' · ')}
           </p>
           <p className="mt-1 text-[12px] tabular-nums text-warm-secondary">
-            {p.passed_count} of {p.question_count} questions passed
+            {p.passed_count} of {countNoun(p.question_count, 'question')} passed
             {p.queued_at ? ` · queued ${ago(p.queued_at)}` : ''}
           </p>
         </div>

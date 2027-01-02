@@ -83,6 +83,20 @@ function LiveRow({ p, api, scope, onChanged, mark }: { p: HodLivePaper; api: Hod
     incomplete_note: p.incomplete_note ?? '',
   };
   const waiting = liveWaitingText(p);
+  // The list does not carry the two long texts, so they are read when Edit details opens. The boxes wait for them:
+  // an empty box would read as "nothing on the paper".
+  const textsQ = useQuery({
+    queryKey: ['hod', scope, 'live', 'texts', p.paper_id],
+    queryFn: () => api.livePaperTexts(p.paper_id),
+    enabled: mode === 'edit',
+    staleTime: 0,
+    retry: false,
+  });
+  const texts = textsQ.data;
+  if (texts) {
+    values.general_instructions = texts.general_instructions ?? '';
+    values.incomplete_note = texts.incomplete_note ?? '';
+  }
 
   return (
     <li className="rounded-[18px] bg-muted shadow-card p-4" data-testid="live-paper" data-live={p.is_published}>
@@ -125,7 +139,8 @@ function LiveRow({ p, api, scope, onChanged, mark }: { p: HodLivePaper; api: Hod
           {overrideMarkDetail(mark)}
         </p>
       ) : null}
-      <RouteTrail stage="live" className="mt-3" />
+      {/* A hidden paper is not at "Live": the red Hidden label and the line under it say where it is. */}
+      {p.is_published ? <RouteTrail stage="live" className="mt-3" /> : null}
       {/* The same key as the other tabs (['hod', scope, 'timeline', id]), so Hide, Restore and Edit refresh it (hod-refresh.ts). */}
       {p.audit_paper_id ? (
         <PaperTimelineDisclosure
@@ -192,7 +207,11 @@ function LiveRow({ p, api, scope, onChanged, mark }: { p: HodLivePaper; api: Hod
         </div>
       ) : null}
 
-      {mode === 'edit' ? (
+      {mode === 'edit' && loadGate(textsQ) === 'loading' ? (
+        <div className="mt-3">
+          <ListSkeleton label="Loading the details" />
+        </div>
+      ) : mode === 'edit' ? (
         <div className="mt-3">
           <p className="mb-2 text-[13px] text-warm-secondary">
             Changes show on the site at once. Each box saves on its own. Leave an optional box empty and save to clear it.
@@ -202,10 +221,14 @@ function LiveRow({ p, api, scope, onChanged, mark }: { p: HodLivePaper; api: Hod
             values={values}
             save={(field, value) => api.editLivePaper(p.paper_id, field, value === '' ? null : value)}
             onSaved={onChanged}
-            hints={{
-              general_instructions: 'Not shown here. Type to replace what is on the paper.',
-              incomplete_note: 'Not shown here. Type to replace what is on the paper.',
-            }}
+            hints={
+              texts
+                ? undefined
+                : {
+                    general_instructions: 'Not shown here. Type to replace what is on the paper.',
+                    incomplete_note: 'Not shown here. Type to replace what is on the paper.',
+                  }
+            }
           />
         </div>
       ) : null}

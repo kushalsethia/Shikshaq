@@ -241,7 +241,7 @@ describe('installing it', () => {
     const callable = async (role: string) => (await admin(`select p.proname from pg_proc p where p.pronamespace = 'games'::regnamespace and has_function_privilege('${role}', p.oid, 'EXECUTE') order by 1`)).map((r) => r.proname);
     expect(await callable('anon')).toEqual([]);
     expect(await callable('authenticated')).toEqual(['admin_list', 'admin_people', 'admin_remove', 'admin_save_chapters', 'admin_set_role',
-      'admin_topic_questions', 'all_rejected', 'bank', 'catalog', 'claim_batches', 'claim_stats', 'claims_keepalive', 'clear_target', 'edit_question', 'hod_set_status', 'leaderboard', 'my_checked', 'my_decided', 'my_role', 'my_waiting',
+      'admin_topic_questions', 'all_rejected', 'bank', 'bank_page', 'catalog', 'claim_batches', 'claim_stats', 'claims_keepalive', 'clear_target', 'edit_question', 'hod_set_status', 'leaderboard', 'my_checked', 'my_decided', 'my_role', 'my_waiting',
       'release_batch', 'release_claims', 'reset_member', 'set_day_limit', 'set_member_target', 'set_target', 'submit_batch', 'target', 'team_activity', 'waiting_questions']);
   });
 });
@@ -577,6 +577,19 @@ describe('approving, rejecting, and the bank', () => {
     expect(bank.find((b: Json) => b.question_id === got[0])).toMatchObject({ question: 'Bulk question 0?', answer: 'Answer 0', chapter: 'Chemical Reactions', teacher: 'bulk' });
     expect((await decide('mod@x.in', got, 'approved')).rows![0].r.changed).toEqual([]); // approving again changes nothing
     refused(await as('stranger@x.in', 'select games.bank()'), /Only people on the games team/);
+    // the same questions a part at a time, each once
+    const ids = (rows: Json[]) => rows.map((b) => b.question_id).sort();
+    const parts: Json[] = [];
+    for (let after = ''; ;) {
+      const part = await value('ann@x.in', `select games.bank_page('${after}', 1)`);
+      if (!part.length) break;
+      expect(part.length).toBe(1);
+      parts.push(...part);
+      after = part[0].question_id;
+    }
+    expect(ids(parts)).toEqual(ids(bank));
+    expect(ids(await value('ann@x.in', "select games.bank_page('', 100000)"))).toEqual(ids(bank));
+    refused(await as('stranger@x.in', "select games.bank_page('', 10)"), /Only people on the games team/);
   });
 
   it('the bank keeps the other answers and the fill-in sentence', async () => {
