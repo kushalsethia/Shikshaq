@@ -184,7 +184,8 @@ Nothing here is dropped yet. Each item is listed so a later tidy-up can remove i
 
 ## Twelve changes picked from the product review (Vishal, 2 Jan 2027)
 
-Vishal ticked these on the "AQ product review" page and sent them to this session. IN A PULL REQUEST unless a line says otherwise. Ticked database files 01 to 10 were run on 2 Jan 2027. **Files 11 (moves 64 stuck questions) and 12 (games question bank) were not picked
+Vishal ticked these on the "AQ product review" page and sent them to this session. On 2 Jan 2027 the owner said
+"Yes, all live": BUILT (pull request 190), with its three database files run that day. Ticked database files 01 to 10 were run on 2 Jan 2027. **Files 11 (moves 64 stuck questions) and 12 (games question bank) were not picked
 and were not run.** Also not picked, so left as they are: the word "verified" in page titles and the privacy page, exam-order
 checking, asking a teacher without an account, the games tabs on a phone.
 
@@ -199,16 +200,19 @@ checking, asking a teacher without an account, the games tabs on a phone.
   may be shared. A photo and the consent tick are never kept.
 - **The contact form sends the message itself** to a list in Admin, System, Messages. "Sent" shows only after the database says yes;
   otherwise the message stays and WhatsApp, email and copy are offered. Limits: 5 a day for one number, email or account, 200 a day in
-  all. **Who reads the messages is still the owner's to say**; until then it is the admins. The address shown is unchanged. It needs
-  `20270102100000_contact_messages.sql`; until that is run the form says it did not send.
+  all. **Who reads the messages is still the owner's to say**; until then it is the admins. The address shown is unchanged. LIVE in the
+  database since 2 Jan 2027 (`20270102100000_contact_messages.sql`).
 - **On the two teacher sign-up pages the teacher's own step comes first** ("Ready to be listed?"); the parents' finder sits below it.
 - **News for a team is one small line on that team's own screen**, never cards over the page. This replaces the pop-up rule of 30 Nov 2026.
 - **The HOD desk shows all 11 tabs in two rows**, Papers in the order the work happens, then People. The order is the one in the picture
   Vishal approved; an HOD's earlier request put Needs you before Send to AI and History last.
 - **A list on the HOD desk says its step once**, above the list.
-- **The games team's lists count once instead of once per chapter, topic and person.** Same answers. Given to the owner as a file of its
-  own, so that running it does not switch on the question bank change Vishal did not pick. It also goes back to the AppleSauce repository.
+- **The games team's lists count once instead of once per chapter, topic and person.** Same answers. It is a file of its
+  own, so that running it does not switch on the question bank change Vishal did not pick. LIVE since 2 Jan 2027: run by Claude on the
+  owner's yes for that one file (the games rule that the owner pastes the SQL still stands), with the old lists and an undo file kept in
+  the papers folder, `archive\games-lists-before-20270102`. It also goes back to the AppleSauce repository.
 - **"Maximum marks" is the figure printed on the paper, and is shown only where it was read from the paper.** It sits in its own column
   (`bank_papers.printed_max_marks`) beside the sum of every question, which keeps the name "Marks across all questions". 422 of the 618
   live Maths papers have one; 144 print none, 47 have no scan on the laptop and 5 were not certain, so those stay without. The list and how
-  each was read are in the papers folder, `pipeline\max_marks_20270102`. It needs `20270102110000_printed_maximum_marks.sql`.
+  each was read are in the papers folder, `pipeline\max_marks_20270102`. LIVE in the database since 2 Jan 2027
+  (`20270102110000_printed_maximum_marks.sql`).

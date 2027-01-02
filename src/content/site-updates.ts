@@ -106,7 +106,7 @@ export const SITE_UPDATES: SiteUpdate[] = [
       "Two HODs could overrule each other without knowing. Now the second one is told.",
       "Questions left open by Publish anyway never reached the site later. Now they take their own place when they are passed.",
       "The HOD and the checker saw different totals for the same person. Now they match, and a question answered twice counts once, so some totals are a little lower.",
-      "The games team's chapter lists and target count everything once instead of again and again, so they open faster once the owner has run the games file.",
+      "The games team's chapter list took about 4 seconds to load. Now everything is counted once, and it takes well under a second.",
     ],
   },
   {
