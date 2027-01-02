@@ -1124,7 +1124,7 @@ async function applyPrintedMax(papers: BankPaper[]): Promise<void> {
   const { data, error } = await supabase
     .from('bank_papers')
     .select('id, printed_max_marks' as 'id, marks')
-    .eq('is_published', true)
+    .eq('is_published', true).gt('question_count', 0)
     .not('printed_max_marks', 'is', null)
     .order('id')
     .limit(1000);
