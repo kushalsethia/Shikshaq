@@ -6,6 +6,7 @@ import { IndianRupee, MessageCircle, Heart, ShieldCheck, type LucideIcon } from 
 import { BentoStack, BentoPanel } from '@/components/layout/PageContainer';
 import { AnnotatedHighlight } from '@/components/marketing/annotated-statement';
 import { EyesPanel } from '@/components/home/EyesPanel';
+import { ReadyToBeListed } from '@/components/join/ReadyToBeListed';
 import { useSentenceBuilder } from '@/hooks/useSentenceBuilder';
 import { useChromeConfig } from '@/components/layout/AppShell';
 
@@ -131,6 +132,9 @@ export default function Join() {
               })}
             </div>
           </BentoPanel>
+
+          {/* The teacher's own step first; the finder stays below it for parents (2 Jan 2027). */}
+          <ReadyToBeListed />
 
           {/* Shared tail. */}
           <EyesPanel

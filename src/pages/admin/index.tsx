@@ -28,7 +28,7 @@ const DummyAdminHome = PREVIEW_TOOLS ? lazy(() => import('@/dummy/AdminOverviewD
      People    verifiers, HODs, teacher reviewers, how far the verifiers got
      Teachers  applications, reviews, listed teachers
      Logs      question changes, checker activity, admin actions
-     System    the pipeline page, visitor feedback
+     System    the pipeline page, messages, visitor feedback
 
    The tab is in the address as ?tab= (arrow keys, Home and End move between
    tabs, as on the HOD desk). A tab with more than one part shows them as a

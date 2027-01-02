@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { REVIEW_TIME, startYearFromExperience, stepProblems } from '@/lib/join-apply-steps';
 import { MOBILE_INPUT_MAX, cleanIndianMobile, mobileProblem } from '@/lib/phone';
+import { JOIN_DRAFT_DAYS, clearJoinDraft, firstNameOf, openJoinDraft, saveJoinDraft, whenLeft } from '@/lib/join-apply-draft';
 import { createUploadMemory } from '@/lib/upload-memory';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -156,43 +157,23 @@ interface FormData {
   mou_consent: boolean;
 }
 
-const DRAFT_KEY = 'shikshaq_join_apply_draft';
-
-function readDraft(): { step: number; formData: Partial<FormData> } | null {
-  try {
-    const raw = sessionStorage.getItem(DRAFT_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as { step?: unknown; formData?: unknown };
-    if (!parsed || typeof parsed.formData !== 'object' || parsed.formData === null) return null;
-    const step = typeof parsed.step === 'number' && parsed.step >= 0 && parsed.step <= 10 ? parsed.step : 0;
-    return { step, formData: parsed.formData as Partial<FormData> };
-  } catch {
-    return null;
-  }
-}
-
-function clearDraft() {
-  try {
-    sessionStorage.removeItem(DRAFT_KEY);
-  } catch {
-    /* nothing to clear */
-  }
-}
-
 export default function JoinApply() {
   usePageMeta(
     'Teacher Application Form | Shikshaq',
     'Complete your tuition teacher profile in five steps. Name, subjects, location and fees, then a quick verification.',
   );
 
-  const [step, setStep] = useState(() => readDraft()?.step ?? 0);
+  // What was typed earlier on this phone: put straight back in the same tab, otherwise offered first (a phone may be shared).
+  const [opened] = useState(() => openJoinDraft(STEPS.length));
+  const [offer, setOffer] = useState(opened.offered);
+  const [step, setStep] = useState(opened.restored?.step ?? 0);
   /** What is missing on the current step, after a press of Save and continue. Cleared when the step changes. */
   const [stepErrors, setStepErrors] = useState<string[]>([]);
   const stepErrorsRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     setStepErrors([]);
   }, [step]);
-  const [draftRestored] = useState(() => readDraft() !== null);
+  const [draftRestored, setDraftRestored] = useState(opened.restored !== null);
   const [formData, setFormData] = useState<FormData>(() => ({
     name: '',
     email: '',
@@ -215,7 +196,7 @@ export default function JoinApply() {
     reference_number: '',
     min_fees: '',
     max_fees: '',
-    ...(readDraft()?.formData ?? {}),
+    ...((opened.restored?.formData ?? {}) as Partial<FormData>),
     // Consent is always asked again on the last step, never restored.
     mou_consent: false,
   }));
@@ -228,16 +209,24 @@ export default function JoinApply() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  // Keeps what has been typed in this tab only (sessionStorage, gone when the tab closes), so a
-  // refresh or an accidental back swipe does not throw the application away.
+  // Keeps what has been typed on this phone for a week (src/lib/join-apply-draft.ts), so a call, a refresh or a closed
+  // tab does not throw the application away. Nothing is saved while "Carry on?" is waiting for an answer.
   useEffect(() => {
-    if (submitted) return;
-    try {
-      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ step, formData: { ...formData, mou_consent: false } }));
-    } catch {
-      /* storage unavailable: the form still works, it just cannot be restored */
-    }
-  }, [step, formData, submitted]);
+    if (submitted || offer) return;
+    saveJoinDraft(step, formData);
+  }, [step, formData, submitted, offer]);
+
+  const carryOn = () => {
+    if (!offer) return;
+    setFormData((prev) => ({ ...prev, ...(offer.formData as Partial<FormData>), mou_consent: false }));
+    setStep(offer.step);
+    setDraftRestored(true);
+    setOffer(null);
+  };
+  const startAgain = () => {
+    clearJoinDraft();
+    setOffer(null);
+  };
 
   // Step content otherwise keeps whatever scroll offset the previous step left
   // behind — a user who reads to the bottom of a long step (J4/J5) and taps
@@ -581,7 +570,7 @@ export default function JoinApply() {
         return;
       }
 
-      clearDraft();
+      clearJoinDraft();
       sentPhoto.current.clear();
       setSubmitted(true);
       toast.success('Application submitted successfully! We will review it and get back to you soon.');
@@ -689,14 +678,39 @@ export default function JoinApply() {
         <h1 ref={stepHeadingRef} tabIndex={-1} className="mt-1.5 font-display text-[30px] font-black leading-[1.02] tracking-[-0.04em] text-background focus:outline-none">{currentStep.head}</h1>
         <p className="mt-2 text-[15px] leading-[1.5] text-background/65">{currentStep.lede}</p>
         <p className="mt-2 text-[13px] leading-[1.5] text-background/60" data-testid="draft-note">
-          {draftRestored ? `We put back what you had typed.${selectedImageFile ? ' ' : ' If you had added a photo, please add it again: a photo cannot be kept. '}` : ''}Your answers are kept in this browser tab until you send the form. Closing the tab clears them.
+          {draftRestored ? `We put back what you had typed.${selectedImageFile ? ' ' : ' If you had added a photo, please add it again: a photo cannot be kept. '}` : ''}Your answers are kept on this <span className="lg:hidden">phone</span><span className="hidden lg:inline">computer</span> for {JOIN_DRAFT_DAYS} days.
         </p>
       </BentoPanel>
 
       {/* The background is a hair short of solid: when it is fully solid, Chrome paints this scrolling panel's
           rounded corners black while the person types in it. */}
       <BentoPanel fill="card" className="min-h-0 flex-1 overflow-y-auto bg-card/[0.99] p-5">
+        {offer ? (
+          <div className="rounded-[20px] bg-muted p-5" data-testid="carry-on">
+            <h2 className="text-[19px] font-extrabold tracking-[-0.02em] text-foreground">
+              {firstNameOf(offer.formData) ? `Welcome back, ${firstNameOf(offer.formData)}. Carry on?` : 'Welcome back. Carry on?'}
+            </h2>
+            <p className="mt-1.5 text-[15px] leading-[1.55] text-warm-secondary">
+              You stopped at step {offer.step + 1} of {STEPS.length}, {STEPS[offer.step].label.toLowerCase()}, {whenLeft(offer.savedAt)}. A photo cannot be
+              kept, so please add it again.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2.5">
+              <Button type="button" variant="primary" size={48} onClick={carryOn}>
+                Carry on
+              </Button>
+              <button
+                type="button"
+                onClick={startAgain}
+                className="flex h-12 items-center rounded-full bg-card px-5 text-[15px] font-bold text-foreground transition-transform duration-tap active:scale-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                Start again
+              </button>
+            </div>
+            <p className="mt-3 text-[13px] leading-[1.5] text-warm-label">Not you? Start again clears these answers from this device.</p>
+          </div>
+        ) : null}
         <form
+          hidden={offer !== null}
           id="join-apply-form"
           onSubmit={handleSubmit}
           onKeyDown={(e) => {
@@ -1179,7 +1193,7 @@ export default function JoinApply() {
           targets the form by `id` so it submits correctly despite sitting
           outside the <form> (JoinApply's action panel is a sibling of the
           body panel, not a descendant). */}
-      <BentoPanel fill="card" edge="bottom" className="flex-none p-[16px_20px_26px]">
+      <BentoPanel fill="card" edge="bottom" className={offer ? 'hidden' : 'flex-none p-[16px_20px_26px]'}>
         <div className="flex gap-2.5">
           {step > 0 && (
             <button

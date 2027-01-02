@@ -14,6 +14,7 @@ import { BentoStack, BentoPanel } from '@/components/layout/PageContainer';
 import { Chip } from '@/components/ui/chip';
 import { SUBJECTS } from '@/utils/searchFacets';
 import { EyesPanel } from '@/components/home/EyesPanel';
+import { ReadyToBeListed } from '@/components/join/ReadyToBeListed';
 import { useSentenceBuilder } from '@/hooks/useSentenceBuilder';
 import { useChromeConfig } from '@/components/layout/AppShell';
 import { saveAuthRedirect } from '@/utils/authRedirect';
@@ -280,6 +281,9 @@ export default function RecommendTeacher() {
               them who recommended them unless you ask us to.
             </p>
           </BentoPanel>
+
+          {/* The teacher's own step first; the finder stays below it for parents (2 Jan 2027). */}
+          <ReadyToBeListed />
 
           {/* Shared tail. */}
           <EyesPanel

@@ -251,13 +251,13 @@ const App = () => (
                 page content of their own — there is nothing to show a
                 skeleton FOR while their chunk loads. */}
             <Suspense fallback={null}>
-              {/* The single onboarding: opens itself on a first visit and on
-                  every Shikshaq-logo tap. Mounted once, here, because the logo
-                  trigger is a window event and a second copy would answer the
-                  same tap. */}
+              {/* The single onboarding: a small button on a first visit, and the
+                  Shikshaq logo on the home page, open it. It never opens itself.
+                  Mounted once, here, because the logo trigger is a window event
+                  and a second copy would answer the same tap. */}
               <ProductTourHost />
-              {/* Shown once, and only to a visitor who has already been through the
-                  tour, so a first visit is never two announcements deep. */}
+              {/* Shown once, and only to a returning visitor, so a first visit
+                  opens on the page itself. */}
               <PapersLiveAnnouncement />
               {/* "What's new" walk-through for HODs and admins, once per update (src/content/site-updates.ts). */}
               <WhatsNewHost />
