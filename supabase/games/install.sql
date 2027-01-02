@@ -348,15 +348,19 @@ as $$
 begin
   if games.team_role() is null then raise exception 'Only people on the games team can see this.'; end if;
   return coalesce((
+    with n as materialized (
+      select q.chapter_id, q.topic_no, count(*) as every, count(*) filter (where q.status <> 'rejected') as kept from games.questions q group by 1, 2
+    ), ch as (select n.chapter_id, sum(n.kept)::bigint as kept from n group by 1
+    ), tp as (
+      select t.chapter_id, bool_or(t.from_list) as listed,
+             jsonb_agg(jsonb_build_object('topic_id', t.topic_id, 'topic_no', t.topic_no, 'name', t.name, 'questions', coalesce(n.every, 0)) order by t.topic_no) as topics
+      from games.topics t left join n on n.chapter_id = t.chapter_id and n.topic_no = t.topic_no group by 1
+    )
     select jsonb_agg(jsonb_build_object('chapter_id', c.chapter_id, 'board', c.board, 'class', c.class, 'subject', c.subject,
-                                        'chapter_no', c.chapter_no, 'name', c.name,
-                                        'questions', (select count(*) from games.questions q where q.chapter_id = c.chapter_id and q.status <> 'rejected'),
-                                        'open', not exists (select 1 from games.topics t where t.chapter_id = c.chapter_id and t.from_list),
-                                        'topics', coalesce((select jsonb_agg(jsonb_build_object('topic_id', t.topic_id, 'topic_no', t.topic_no, 'name', t.name,
-                                                                                         'questions', (select count(*) from games.questions q where q.chapter_id = c.chapter_id and q.topic_no = t.topic_no)) order by t.topic_no)
-                                                            from games.topics t where t.chapter_id = c.chapter_id), '[]'))
+                                        'chapter_no', c.chapter_no, 'name', c.name, 'questions', coalesce(ch.kept, 0),
+                                        'open', not coalesce(tp.listed, false), 'topics', coalesce(tp.topics, '[]'))
                      order by c.board, c.class, c.subject, c.chapter_no)
-    from games.chapters c
+    from games.chapters c left join ch on ch.chapter_id = c.chapter_id left join tp on tp.chapter_id = c.chapter_id
   ), '[]');
 end $$;
 
@@ -413,6 +417,11 @@ create index questions_status on games.questions (status, class, subject, chapte
 create index questions_numbering on games.questions (chapter_id, (coalesce(topic_no, 0)), question_no);
 create index questions_approved on games.questions (reviewed_at, question_id) where status = 'approved';
 create index questions_reviewer on games.questions (reviewed_by, status, reviewed_at desc, question_id desc); -- what a person approved or rejected (my_decided)
+-- what the lists count from, small enough to stay quick when the database has been idle (2 January 2027): questions per chapter and
+-- topic (catalog, admin_list), and what each person decided per batch (target_counts)
+create index questions_topics on games.questions (chapter_id, topic_no, status);
+create index questions_decided on games.questions (reviewed_by, batch_id, reviewed_at) where status in ('approved', 'rejected');
+alter table games.questions set (autovacuum_vacuum_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.02); -- keeps those two readable without the table
 
 -- The final question bank: approved questions only, one row per question. Kept in step with games.questions by the
 -- trigger below; nothing else writes to it.
@@ -830,16 +839,18 @@ begin
   perform games.list_check_admin();
   return jsonb_build_object(
     'chapters', coalesce((
+      with n as materialized (select q.chapter_id, q.topic_no, count(*) as every from games.questions q group by 1, 2
+      ), ch as (select n.chapter_id, sum(n.every)::bigint as every from n group by 1
+      ), tp as (
+        select t.chapter_id, bool_or(t.from_list) as listed,
+               jsonb_agg(jsonb_build_object('topic_id', t.topic_id, 'topic_no', t.topic_no, 'name', t.name, 'questions', coalesce(n.every, 0)) order by t.topic_no) as topics
+        from games.topics t left join n on n.chapter_id = t.chapter_id and n.topic_no = t.topic_no group by 1
+      )
       select jsonb_agg(jsonb_build_object('chapter_id', c.chapter_id, 'board', c.board, 'class', c.class, 'subject', c.subject,
-                                          'chapter_no', c.chapter_no, 'name', c.name,
-                                          'open', not exists (select 1 from games.topics t where t.chapter_id = c.chapter_id and t.from_list),
-                                          'questions', (select count(*) from games.questions q where q.chapter_id = c.chapter_id),
-                                          'topics', coalesce((select jsonb_agg(jsonb_build_object('topic_id', t.topic_id, 'topic_no', t.topic_no, 'name', t.name,
-                                                                'questions', (select count(*) from games.questions q where q.chapter_id = t.chapter_id and q.topic_no = t.topic_no))
-                                                              order by t.topic_no)
-                                                              from games.topics t where t.chapter_id = c.chapter_id), '[]'))
+                                          'chapter_no', c.chapter_no, 'name', c.name, 'open', not coalesce(tp.listed, false),
+                                          'questions', coalesce(ch.every, 0), 'topics', coalesce(tp.topics, '[]'))
                        order by c.board, c.class, c.subject, c.chapter_no)
-      from games.chapters c), '[]'),
+      from games.chapters c left join ch on ch.chapter_id = c.chapter_id left join tp on tp.chapter_id = c.chapter_id), '[]'),
     'log', coalesce((
       select jsonb_agg(jsonb_build_object('at', l.at, 'by', coalesce(nullif(btrim(m.name), ''), l.by_email, 'the install script'), 'action', l.action, 'detail', l.detail) order by l.id desc)
       from (select * from games.list_log order by id desc limit 30) l left join games.team m on m.email = l.by_email), '[]'));
@@ -1453,6 +1464,24 @@ as $$
             or not exists (select 1 from games.claims c where c.batch_id = q.batch_id and c.reviewer = p_email)))
   end
 $$;
+-- Everyone's batches and questions at once, by the same rules as target_done: one read of this round's decisions instead of one
+-- for each person (2 January 2027; the target sometimes took 15 seconds to open).
+create function games.target_counts(t games.target) returns table (email text, batches int, questions int) language sql stable set search_path = ''
+as $$
+  with m as materialized (
+    select x.email, greatest(t.starts_at, o.reset_at) as since from games.team x left join games.member_target o on o.email = x.email
+  ), d as materialized (
+    select q.reviewed_by, q.batch_id, count(*) as n from games.questions q join m on m.email = q.reviewed_by
+    where q.status in ('approved', 'rejected') and q.reviewed_at >= m.since and q.reviewed_at < t.ends_at
+    group by 1, 2
+  )
+  select m.email,
+    (count(d.batch_id) filter (where not exists (select 1 from games.questions w where w.batch_id = d.batch_id and w.status = 'pending')
+                                  or not exists (select 1 from games.claims c where c.batch_id = d.batch_id and c.reviewer = m.email)))::int,
+    coalesce(sum(d.n), 0)::int
+  from m left join d on d.reviewed_by = m.email
+  group by m.email
+$$;
 create function games.target_round(t games.target) returns games.target language plpgsql stable set search_path = ''
 as $$
 declare k int;
@@ -1486,10 +1515,10 @@ begin
     'set_by', (select coalesce(m.name, 'An HoD') from games.team m where m.email = t.set_by),
     'mine', case when games.team_role() = 'member' then games.target_done(me, t) end,
     'people', case when boss then coalesce((
-      select jsonb_agg(jsonb_build_object('email', m.email, 'name', m.name, 'role', m.role, 'done', games.target_done(m.email, t),
+      select jsonb_agg(jsonb_build_object('email', m.email, 'name', m.name, 'role', m.role, 'done', case t.unit when 'questions' then k.questions else k.batches end,
              'amount', coalesce(o.amount, t.amount), 'own_amount', o.amount, 'own_max', o.max_batches)
              order by coalesce(m.name, m.email))
-      from games.team m left join games.member_target o on o.email = m.email where m.role = 'member' and not m.moderator), '[]') end);
+      from games.team m join games.target_counts(t) k on k.email = m.email left join games.member_target o on o.email = m.email where m.role = 'member' and not m.moderator), '[]') end);
 end $$;
 create function games.set_target(p_unit text, p_amount int, p_period text, p_ends_at timestamptz default null, p_reset boolean default false, p_starts_at timestamptz default null) returns jsonb
 language plpgsql security definer set search_path = ''
@@ -1540,10 +1569,8 @@ begin
       select jsonb_agg(jsonb_build_object('name', coalesce(x.name, 'A team member'), 'batches', x.batches, 'questions', x.questions, 'me', x.email = me,
              'amount', case when has then coalesce((select o.amount from games.member_target o where o.email = x.email), t.amount) end)
              order by x.questions desc, x.batches desc, coalesce(x.name, x.email))
-      from (select m.email, m.name,
-                   games.target_done(m.email, row(t.only_row, 'batches', t.amount, t.period, t.starts_at, t.ends_at, t.set_by, t.set_at)::games.target) as batches,
-                   games.target_done(m.email, row(t.only_row, 'questions', t.amount, t.period, t.starts_at, t.ends_at, t.set_by, t.set_at)::games.target) as questions
-            from games.team m
+      from (select m.email, m.name, k.batches, k.questions
+            from games.team m join games.target_counts(t) k on k.email = m.email
             where not m.moderator and (not has or m.role = 'member')) x
       where x.questions > 0), '[]'));
 end $$;

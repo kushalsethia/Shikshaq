@@ -1318,6 +1318,24 @@ describe("The team's target", () => {
     expect(await target('ann@x.in')).toBeNull();
   });
 
+  it('counting everyone at once gives what counting one person, chapter or topic at a time gives (2 January 2027)', async () => {
+    await admin(`insert into games.target (unit, amount, period, starts_at, ends_at) values ('batches', 6, 'week', now() - interval '6 days', now() + interval '1 day') on conflict (only_row) do nothing`);
+    const people = await admin(`select n.batches, n.questions, games.target_done(n.email, t) as b, games.target_done(n.email, row(t.only_row, 'questions', t.amount, t.period, t.starts_at, t.ends_at, t.set_by, t.set_at)::games.target) as q
+      from games.target t cross join lateral games.target_counts(t) n`);
+    expect(people.length).toBe(await count('games.team'));
+    expect(people.some((p) => p.questions > 0)).toBe(true);
+    for (const p of people) expect([p.batches, p.questions]).toEqual([p.b, p.q]);
+    const one = (kept: string) => admin(`select c.chapter_id, (select count(*)::int from games.questions q where q.chapter_id = c.chapter_id ${kept}) as questions,
+      not exists (select 1 from games.topics t where t.chapter_id = c.chapter_id and t.from_list) as open,
+      (select coalesce(jsonb_agg(jsonb_build_array(t.topic_id, (select count(*) from games.questions q where q.chapter_id = c.chapter_id and q.topic_no = t.topic_no)) order by t.topic_no), '[]') from games.topics t where t.chapter_id = c.chapter_id) as topics
+      from games.chapters c order by c.board, c.class, c.subject, c.chapter_no`);
+    const short = (list: Json[]) => list.map((c) => ({ chapter_id: c.chapter_id, questions: c.questions, open: c.open, topics: c.topics.map((t: Json) => [t.topic_id, t.questions]) }));
+    expect(short(await value('ann@x.in', 'select games.catalog()'))).toEqual(await one("and q.status <> 'rejected'"));
+    expect(short((await value('mod@x.in', 'select games.admin_list()')).chapters)).toEqual(await one(''));
+    refused(await as('hod@x.in', 'select * from games.target_counts(null)'), /permission denied/);
+    await admin('delete from games.target');
+  });
+
   it('a member\'s most batches a day, their own target and their own reset (owner, 28 December 2026)', async () => {
     type Claim = { claimed: string[]; holding: string[]; next_board: string | null; day_limit: number | null };
     await admin('delete from games.target');

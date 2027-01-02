@@ -17,6 +17,10 @@ Three files, nothing else:
 
 Checked 28 December 2026: their later pull requests up to 183 are their own work, not a merge from here.
 
+Checked on the live database 2 January 2027: it already has everything in `games_pending.sql` except `bank_page` and the faster
+lists (`target_counts`, the two indexes, the new `catalog`, `admin_list`, `target` and `leaderboard`). The faster lists also exist
+as one stand-alone file in the papers folder (`PASTE_IN_SUPABASE_SQL_EDITOR_20270102_games_faster_lists.sql`).
+
 See what changed since either one:
 
     git log --oneline 335f882..HEAD -- supabase/games/install.sql src/components/games src/lib/games
