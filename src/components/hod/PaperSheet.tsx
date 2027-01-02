@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { MathText } from '@/components/papers/math-text';
 import { OptionList, OrDivider, PaperHeader, QuestionMeta, QuestionRow, SectionTitle } from '@/components/papers/printed-paper';
+import { marksFact } from '@/lib/printed-max-marks';
 import { PaperRowEditor, rowKindWords } from '@/components/hod/PaperRowEditor';
 import { useDiscardGuard } from '@/components/hod/HodConfirm';
 import { deskLink, quietButton } from '@/components/hod/HodShared';
@@ -990,7 +991,7 @@ export function PaperSheet({
           headline={headline}
           sub={sub}
           time={time}
-          marks={h.marks && h.marks > 0 ? h.marks : null}
+          marks={marksFact(null, h.marks ?? 0)}
           generalInstructions={null}
           incompleteNote={null}
         />
