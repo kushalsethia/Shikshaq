@@ -227,7 +227,7 @@ export default function Contact() {
                 )}
               </Field>
 
-              <Button type="submit" variant="primary" size={52} busy={sending} disabled={sending}>
+              <Button type="submit" variant="primary" size={52} busy={sending} disabled={sending} className="font-extrabold">
                 {sending ? 'Sending...' : 'Send'}
               </Button>
               {sentTo ? (
@@ -236,7 +236,7 @@ export default function Contact() {
                     <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
                   </span>
                   <p className="min-w-0 break-words">
-                    <span className="font-bold">Sent.</span> We will reply to {sentTo} {replyBy(sentTo)}.
+                    <span className="font-bold">Sent.</span> We will reply to <span className="inline-block max-w-full break-words">{sentTo}</span> {replyBy(sentTo)}.
                   </p>
                 </div>
               ) : null}

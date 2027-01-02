@@ -7,7 +7,7 @@ import { PaperStatusPill, PaperTimelineDisclosure } from '@/components/PaperStat
 import { HeaderEditor } from '@/components/hod/HeaderEditor';
 import { EMPTY_MOMENTS } from '@/lib/paper-status';
 import { EmptyNote, ListSkeleton, LoadError, Tile, ago, deskLink, quietButton } from '@/components/hod/HodShared';
-import { RouteTrail } from '@/components/hod/RouteTrail';
+import { ListStep } from '@/components/hod/RouteTrail';
 import { CHIP, actionToneClass } from '@/lib/checker-button-styles';
 import type { HodApi } from '@/lib/hod-api';
 import {
@@ -139,8 +139,6 @@ function LiveRow({ p, api, scope, onChanged, mark }: { p: HodLivePaper; api: Hod
           {overrideMarkDetail(mark)}
         </p>
       ) : null}
-      {/* A hidden paper is not at "Live": the red Hidden label and the line under it say where it is. */}
-      {p.is_published ? <RouteTrail stage="live" className="mt-3" /> : null}
       {/* The same key as the other tabs (['hod', scope, 'timeline', id]), so Hide, Restore and Edit refresh it (hod-refresh.ts). */}
       {p.audit_paper_id ? (
         <PaperTimelineDisclosure
@@ -353,6 +351,8 @@ export function LiveTab({ api, scope }: { api: HodApi; scope: string }) {
         <EmptyNote>No paper matches these filters.</EmptyNote>
       ) : (
         <>
+          {/* A hidden paper is not at "Live": its red Hidden label says so, so a list of hidden papers only has no step. */}
+          {filtered.some((p) => p.is_published) ? <ListStep stage="live" /> : null}
           <ul className="space-y-3">
             {filtered.slice(0, shown).map((p) => (
               <LiveRow key={p.paper_id} p={p} api={api} scope={scope} onChanged={refresh} mark={p.audit_paper_id ? marks.get(p.audit_paper_id) : undefined} />

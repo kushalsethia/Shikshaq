@@ -695,7 +695,7 @@ export default function JoinApply() {
               kept, so please add it again.
             </p>
             <div className="mt-4 flex flex-wrap gap-2.5">
-              <Button type="button" variant="primary" size={48} onClick={carryOn}>
+              <Button type="button" variant="primary" size={48} className="font-extrabold" onClick={carryOn}>
                 Carry on
               </Button>
               <button

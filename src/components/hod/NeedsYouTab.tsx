@@ -8,7 +8,7 @@ import { OptionList } from '@/components/checker/OptionList';
 import { BackLink, EmptyNote, ListSearch, ListSkeleton, LoadError, Notice, QuestionPicture, ago, deskLink, quietButton } from '@/components/hod/HodShared';
 import { HodQuestionDiagrams, useHodDiagrams } from '@/components/hod/HodQuestionDiagrams';
 import { QuestionFixForm } from '@/components/hod/QuestionFixForm';
-import { RouteTrail } from '@/components/hod/RouteTrail';
+import { ListStep, OwnStep, RouteTrail } from '@/components/hod/RouteTrail';
 import { ReasonBox, UndoStrip, useUndoWindow } from '@/components/hod/HodReason';
 import { SendPaperToAi } from '@/components/hod/SendPaperToAi';
 import { actionToneClass } from '@/lib/checker-button-styles';
@@ -728,7 +728,7 @@ function PaperList({ api, scope, sort, onSort }: { api: HodApi; scope: string; s
         </label>
       </div>
       {everyPaper.length > 4 ? <ListSearch value={search} onChange={setSearch} /> : null}
-      {list.length === 0 ? <EmptyNote>No paper matches. Clear the search.</EmptyNote> : null}
+      {list.length === 0 ? <EmptyNote>No paper matches. Clear the search.</EmptyNote> : <ListStep stage="needs_you" />}
       <ul className="space-y-3">
         {list.map((p) => (
           <li key={p.audit_paper_id} className="rounded-[18px] bg-muted shadow-card p-4" data-testid="needs-paper">
@@ -756,7 +756,7 @@ function PaperList({ api, scope, sort, onSort }: { api: HodApi; scope: string; s
                 Open
               </Link>
             </div>
-            <RouteTrail stage={trail.get(p.audit_paper_id)?.stage ?? 'needs_you'} className="mt-3" />
+            <OwnStep stage={trail.get(p.audit_paper_id)?.stage} listStage="needs_you" />
           </li>
         ))}
       </ul>

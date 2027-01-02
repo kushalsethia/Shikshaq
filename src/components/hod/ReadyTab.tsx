@@ -6,7 +6,7 @@ import { EmptyNote, ListSearch, ListSkeleton, LoadError, ago, deskLink } from '@
 import { EMPTY_MOMENTS, stageOfReady, waitingReason, type AttentionItem } from '@/lib/paper-status';
 import { PublishFlow } from '@/components/hod/PublishFlow';
 import { SendBackToChecking } from '@/components/hod/SendBackToChecking';
-import { CheckChips, RouteTrail } from '@/components/hod/RouteTrail';
+import { CheckChips, ListStep, OwnStep } from '@/components/hod/RouteTrail';
 import { actionToneClass } from '@/lib/checker-button-styles';
 import { countNoun } from '@/lib/count-noun';
 import type { HodApi } from '@/lib/hod-api';
@@ -70,7 +70,7 @@ function ReadyRow({ p, api, scope, stage }: { p: HodReadyPaper; api: HodApi; sco
           <SendBackToChecking api={api} scope={scope} paperId={p.audit_paper_id} title={p.title} passedCount={p.passed_count} />
         </div>
       )}
-      <RouteTrail stage={stage} className="mt-3" />
+      <OwnStep stage={stage} listStage="ready" />
       <PaperTimelineDisclosure
         className="mt-3"
         queryKey={['hod', scope, 'timeline', p.audit_paper_id]}
@@ -112,7 +112,7 @@ export function ReadyList({ api, scope }: { api: HodApi; scope: string }) {
       <p className="mb-3 mt-3 text-[13px] text-warm-secondary" data-testid="ready-summary">
         {readySummaryText(list.length, goLive.length)} Open a paper to read it, run the checks and publish.
       </p>
-      {shown.length === 0 ? <EmptyNote>No paper matches. Clear the search.</EmptyNote> : null}
+      {shown.length === 0 ? <EmptyNote>No paper matches. Clear the search.</EmptyNote> : <ListStep stage="ready" />}
       {goLive.length > 0 ? (
         <section aria-labelledby="ready-can-go-live" data-testid="ready-can-go-live">
           <h2 id="ready-can-go-live" className="mb-2 text-[16px] font-bold text-foreground">
